@@ -28,6 +28,7 @@ Open the generated index.html in a browser. The workspace includes scan summary 
 - Raw source paths and OCR text are not displayed.
 - Event identifiers and file identifiers are escaped before HTML rendering.
 - The generated page uses inline CSS and JavaScript and has no remote fonts, scripts, analytics, or network dependencies.
+- A restrictive Content Security Policy allows only local images and the page's inline presentation and filter code.
 - The output directory must be new and outside the source dataset.
 
 ## Current scope
