@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 from typing import Any
+
 from lethe.inventory import build_inventory, hash_file, inventory_digest
 from lethe.scan._deps import import_cv2
 
