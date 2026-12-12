@@ -96,6 +96,16 @@ def test_scan_emits_timestamped_face_and_sensitive_text_events(tmp_path: Path) -
     assert "private-recording.mp4" not in serialized
     assert "example" not in serialized
     assert report.events_truncated is False
+    markdown = render_markdown(report)
+    assert "## Detection events" in markdown
+    assert face_event.event_id[:8] in markdown
+    from lethe.scan.html import render_html
+
+    html_report = render_html(report)
+    assert "## Detection events" not in html_report
+    assert "sensitive_text" in html_report
+    assert "private-recording.mp4" not in html_report
+    assert "example" not in html_report
 
 
 def test_detection_event_rejects_invalid_geometry_and_confidence() -> None:
