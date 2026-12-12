@@ -22,6 +22,7 @@ from lethe.scan.models import (
     VideoResult,
 )
 
+
 def _report(source: Path, *, stable: bool = True, truncated: bool = False) -> ScanReport:
     salt = "a" * 32
     path_id = path_identifier(source.name, salt)
