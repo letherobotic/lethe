@@ -158,7 +158,7 @@ def create_remediation(dataset: str | Path, report: ScanReport, output: str | Pa
         manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         manifest_digest = hash_file(manifest_path)
         (destination / DIGEST_NAME).write_text(
-            f"{manifest_digest}  {MANIFEST_NAME}\\n", encoding="ascii"
+            f"{manifest_digest}  {MANIFEST_NAME}\n", encoding="ascii"
         )
         manifest["manifest_sha256"] = manifest_digest
         return manifest
