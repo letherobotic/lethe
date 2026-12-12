@@ -17,6 +17,7 @@ from lethe.passport.models import DatasetPassport
 from lethe.policy import evaluate_policy, load_policy
 from lethe.scan import SamplingPolicy, ScanReport, render_html, render_markdown, run_scan
 from lethe.remediation import create_remediation
+from lethe.verification import verify_remediation
 from lethe.scan.assessment import render_assessment_html
 from lethe.scan.faces import YUNET_MODEL_SHA256, download_yunet_model
 
@@ -498,6 +499,22 @@ def remediate(
         "source_mutation": result["source_mutation"],
         "manifest": str(output / "remediation-manifest.json"),
     }, indent=2, sort_keys=True))
+
+
+@app.command("verify-remediation")
+def verify_remediation_command(
+    dataset: Path,
+    output: Path = typer.Option(..., "--output", "-o", help="Remediation output directory."),
+) -> None:
+    """Verify source inventory, remediation manifest and derivative artifacts."""
+    try:
+        result = verify_remediation(dataset, output)
+    except (LetheError, OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps(result, indent=2, sort_keys=True))
+    if result["status"] != "VERIFIED":
+        raise typer.Exit(code=1)
 
 
 @app.command()
