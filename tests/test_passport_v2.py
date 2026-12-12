@@ -1,6 +1,7 @@
 from __future__ import annotations
 import json
 from pathlib import Path
+
 import pytest
 cv2 = pytest.importorskip("cv2")
 np = pytest.importorskip("numpy")
