@@ -15,6 +15,8 @@ from lethe.scan._deps import import_av, import_cv2
 from lethe.scan.faces import FaceDetector, RobustFaceDetector, create_face_detector
 from lethe.scan.metadata import ContainerInfo, inspect_container
 from lethe.scan.models import (
+    DetectionBoundingBox,
+    DetectionEvent,
     ReportDataset,
     SamplingPolicy,
     ScannerResult,
@@ -35,6 +37,8 @@ from lethe.scan.sampling import sample_indices
 from lethe.scan.tabular import scan_parquet_files
 
 VIDEO_EXTENSIONS = frozenset({".mp4", ".m4v", ".mov", ".mkv", ".webm", ".avi"})
+MAX_DETECTION_EVENTS = 10_000
+MAX_EVENTS_PER_VIDEO = 1_000
 Progress = Callable[[int, int, str], None]
 TextMode = Literal["auto", "on", "off"]
 
@@ -79,6 +83,9 @@ def _scan_frames(
         last = wanted[-1]
         sampled: list[int] = []
         face_counts: list[int] = []
+        face_detections: list[dict[str, Any]] = []
+        text_detections: list[dict[str, Any]] = []
+        events_truncated = False
         active_detector = detector
         face_error: str | None = None
         active_text = text_scanner
@@ -109,12 +116,36 @@ def _scan_frames(
                             text_regions.append(found.regions)
                             for key, value in found.patterns.items():
                                 text_patterns[key] = text_patterns.get(key, 0) + value
+                            for detection in getattr(found, "detections", ()):
+                                if len(face_detections) + len(text_detections) >= MAX_EVENTS_PER_VIDEO:
+                                    events_truncated = True
+                                    break
+                                text_detections.append({
+                                    "frame_index": index,
+                                    "bounding_box": detection.bounding_box,
+                                    "signals": detection.categories,
+                                    "confidence": detection.confidence,
+                                })
                         except Exception as exc:  # noqa: BLE001 - isolate third-party OCR failures
                             text_error = type(exc).__name__
                             active_text = None
                     if active_detector is not None:
                         try:
-                            face_counts.append(active_detector.count_faces(frame))
+                            detect_method = getattr(active_detector, "detect_faces", None)
+                            if callable(detect_method):
+                                detections = tuple(detect_method(frame))
+                                face_counts.append(len(detections))
+                                for detection in detections:
+                                    if len(face_detections) + len(text_detections) >= MAX_EVENTS_PER_VIDEO:
+                                        events_truncated = True
+                                        break
+                                    face_detections.append({
+                                        "frame_index": index,
+                                        "bounding_box": (detection.x, detection.y, detection.width, detection.height),
+                                        "confidence": detection.confidence,
+                                    })
+                            else:
+                                face_counts.append(active_detector.count_faces(frame))
                         except Exception as exc:  # noqa: BLE001 - isolate third-party face detector failures
                             face_error = type(exc).__name__
                             active_detector = None
@@ -141,6 +172,9 @@ def _scan_frames(
             ),
             "sampled_frame_indices": tuple(sampled),
             "face_counts": face_counts,
+            "face_detections": face_detections,
+            "text_detections": text_detections,
+            "events_truncated": events_truncated,
             "face_error": face_error,
             "quality": quality,
             "text_frames_examined": text_frames_examined,
@@ -265,6 +299,8 @@ def run_scan(
             meta_enabled = False
 
     results: list[VideoResult] = []
+    detection_events: list[DetectionEvent] = []
+    events_truncated = False
     meta_failures = 0
     meta_unexpected_failures = 0
     incomplete_decodes = 0
@@ -334,9 +370,73 @@ def run_scan(
             text_outcome = "text_detected"
         else:
             text_outcome = "no_text_in_sample"
+        video_path_id = path_identifier(entry.path, path_salt)
+        events_truncated = events_truncated or bool(frames.get("events_truncated", False))
+        face_identity = face_result.version.split("@", 1)
+        face_name = face_identity[0] if len(face_identity) == 2 else "face-detector"
+        face_version = face_identity[1] if len(face_identity) == 2 else face_result.version
+        for record in frames.get("face_detections", ()):
+            for detection in (record,):
+                if len(detection_events) >= MAX_DETECTION_EVENTS:
+                    events_truncated = True
+                    break
+                x, y, box_width, box_height = detection["bounding_box"]
+                if box_width <= 0 or box_height <= 0 or not frames.get("width") or not frames.get("height"):
+                    continue
+                frame_index = int(detection["frame_index"])
+                fps = frames.get("fps")
+                detection_events.append(
+                    DetectionEvent(
+                        event_id=str(uuid.uuid4()),
+                        path_id=video_path_id,
+                        category="face",
+                        frame_index=frame_index,
+                        timestamp_seconds=round(frame_index / fps, 6) if fps else None,
+                        bounding_box=DetectionBoundingBox(
+                            x=x, y=y, width=box_width, height=box_height
+                        ),
+                        frame_width=frames["width"],
+                        frame_height=frames["height"],
+                        confidence=detection.get("confidence"),
+                        detector=face_name,
+                        detector_version=face_version,
+                    )
+                )
+            if len(detection_events) >= MAX_DETECTION_EVENTS:
+                break
+        text_identity = text_result.version.split("@", 1)
+        text_name = text_identity[0] if len(text_identity) == 2 else "ocr-text"
+        text_version = text_identity[1] if len(text_identity) == 2 else text_result.version
+        for detection in frames.get("text_detections", ()):
+            if len(detection_events) >= MAX_DETECTION_EVENTS:
+                events_truncated = True
+                break
+            x, y, box_width, box_height = detection["bounding_box"]
+            if box_width <= 0 or box_height <= 0 or not frames.get("width") or not frames.get("height"):
+                continue
+            frame_index = int(detection["frame_index"])
+            fps = frames.get("fps")
+            detection_events.append(
+                DetectionEvent(
+                    event_id=str(uuid.uuid4()),
+                    path_id=video_path_id,
+                    category="sensitive_text",
+                    signals=tuple(detection["signals"]),
+                    frame_index=frame_index,
+                    timestamp_seconds=round(frame_index / fps, 6) if fps else None,
+                    bounding_box=DetectionBoundingBox(
+                        x=x, y=y, width=box_width, height=box_height
+                    ),
+                    frame_width=frames["width"],
+                    frame_height=frames["height"],
+                    confidence=detection.get("confidence"),
+                    detector=text_name,
+                    detector_version=text_version,
+                )
+            )
         results.append(
             VideoResult(
-                path_id=path_identifier(entry.path, path_salt),
+                path_id=video_path_id,
                 readable=readable,
                 sampling_complete=sampling_complete,
                 planned_sample_count=frames.get("planned_sample_count", 0),
@@ -446,5 +546,7 @@ def run_scan(
         scanners=scanners,
         videos=videos,
         tabular_files=tabular_files,
+        events=tuple(detection_events),
+        events_truncated=events_truncated,
         summary=summary,
     )
