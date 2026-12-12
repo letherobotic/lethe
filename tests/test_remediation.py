@@ -16,9 +16,9 @@ from lethe.scan.models import (
     DetectionEvent,
     ReportDataset,
     SamplingPolicy,
+    ScannerResult,
     ScanReport,
     ScanSummary,
-    ScannerResult,
     VideoResult,
 )
 
