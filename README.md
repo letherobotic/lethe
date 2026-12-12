@@ -82,8 +82,8 @@ The current CLI provides dataset inspection, inventory, scanning, policy evaluat
 
 ### Privacy signal detection
 
-- **Faces** — YuNet detection with a Haar-based fallback.
-- **Visible text** — Optional offline OCR with sensitive-pattern counters.
+- **Faces** — YuNet detection with a Haar-based fallback and frame-local bounding-box events.
+- **Visible text** — Optional offline OCR with sensitive-pattern counters and spatial events when the OCR backend supplies valid region boxes.
 - **Video quality** — Heuristics for blur, low light, contrast and glare that help interpret inspection coverage.
 - **Media metadata** — Audio-stream presence and sensitive container-tag detection.
 - **Tabular data** — Optional bounded inspection of LeRobot Parquet schemas and selected string patterns.
@@ -273,6 +273,7 @@ The product roadmap advances the workflow from detection and evidence toward sup
 - [Installation and first run](docs/installation.md)
 - [Architecture](docs/architecture.md)
 - [Scan Report reference](docs/scan-report.md)
+- [Detection Events](docs/detection-events.md)
 - [Dataset Passport reference](docs/dataset-passport.md)
 - [Policies and encrypted keys](docs/policies-and-keys.md)
 - [CI integration](docs/ci-integration.md)
