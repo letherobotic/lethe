@@ -17,9 +17,9 @@ from lethe.passport.models import DatasetPassport
 from lethe.policy import evaluate_policy, load_policy
 from lethe.remediation import create_remediation
 from lethe.scan import SamplingPolicy, ScanReport, render_html, render_markdown, run_scan
-from lethe.verification import verify_remediation
 from lethe.scan.assessment import render_assessment_html
 from lethe.scan.faces import YUNET_MODEL_SHA256, download_yunet_model
+from lethe.verification import verify_remediation
 
 app = typer.Typer(
     name="lethe",
