@@ -1,0 +1,14 @@
+{
+  "provenance": {
+    "provider": "Example Data Co",
+    "acquisition_method": "operator-worn cameras under signed participation agreements",
+    "source_reference": "collection-batch-2026-11",
+    "license_reference": "contract-ref-123",
+    "claims": ["Participants were informed of AI/robotics training use."]
+  },
+  "consent": {
+    "status": "declared_obtained",
+    "evidence": [{"status": "provided", "document_sha256": null, "reference": "consent-register.pdf"}],
+    "note": "Declaration by the provider; not independently validated."
+  }
+}

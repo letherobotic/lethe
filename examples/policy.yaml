@@ -1,0 +1,13 @@
+version: 1
+name: production-robotics-dataset
+rules:
+  # Set to 0 to reject any detected face.
+  max_faces_per_frame: 0
+  # Optional aggregate cap across each video. Omit to disable.
+  max_faces_per_video: null
+  # OCR reports categories/counts only; raw recognized text is never stored.
+  fail_on_sensitive_text: true
+  fail_on_sensitive_metadata: true
+  # A quality-limited video cannot produce a passing result by default.
+  fail_on_quality_limited: true
+  fail_on_incomplete_scan: true

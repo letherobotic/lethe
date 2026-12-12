@@ -1,0 +1,258 @@
+import json
+from pathlib import Path
+from typing import Any, ClassVar
+
+import pytest
+
+pytest.importorskip("cv2")
+pytest.importorskip("av")
+import cv2
+import numpy as np
+
+from lethe.demo import create_demo_dataset
+from lethe.inventory.digest import path_identifier
+from lethe.scan import SamplingPolicy, render_markdown, run_scan
+from lethe.scan.metadata import is_sensitive_key
+from lethe.scan.models import ScanReport
+
+
+def write_video(path: Path, frames: int = 30, size: tuple[int, int] = (160, 120)) -> None:
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 10, size)
+    rng = np.random.default_rng(0)
+    for _ in range(frames):
+        # Textured, mid-brightness frames: flat frames would (correctly) be quality-limited.
+        writer.write(rng.integers(40, 215, (size[1], size[0], 3), dtype=np.uint8))
+    writer.release()
+
+
+def make_folder(root: Path) -> Path:
+    root.mkdir(parents=True)
+    (root / "manifest.json").write_text(
+        json.dumps({"lethe_format": "video-folder"}), encoding="utf-8"
+    )
+    return root
+
+
+class FakeDetector:
+    name = "fake"
+    version = "0"
+    parameters: ClassVar[dict[str, str | int | float]] = {}
+
+    def __init__(self, faces: int) -> None:
+        self.faces = faces
+
+    def count_faces(self, frame: Any) -> int:
+        return self.faces
+
+
+def test_detections_are_reported_with_counts_only(tmp_path: Path) -> None:
+    root = make_folder(tmp_path / "ds")
+    write_video(root / "a.mp4")
+    report = run_scan(root, face_detector=FakeDetector(2))
+    video = report.videos[0]
+    assert video.face_outcome == "detections"
+    assert video.max_faces_in_frame == 2
+    assert video.frames_with_faces == len(video.sampled_frame_indices)
+    assert report.summary.overall == "findings_detected"
+    # The report holds only counts and indices: no image payloads of any kind.
+    assert set(video.model_dump()) == {
+        "path_id", "readable", "sampling_complete", "planned_sample_count", "width", "height",
+        "fps", "frame_count", "duration_seconds", "sampled_frame_indices", "has_audio",
+        "metadata_keys", "sensitive_metadata_keys", "face_outcome", "frames_with_faces",
+        "total_face_detections", "max_faces_in_frame", "frames_low_light", "frames_low_contrast",
+        "frames_blurry", "frames_glare", "quality_limited", "text_outcome",
+        "text_frames_examined", "frames_with_text", "max_text_regions_in_frame",
+        "text_pattern_counts",
+    }
+    assert "a.mp4" not in report.model_dump_json()
+    assert video.sampling_complete is True
+
+
+def test_no_detection_is_never_called_clean(tmp_path: Path) -> None:
+    root = make_folder(tmp_path / "ds")
+    write_video(root / "a.mp4")
+    report = run_scan(root, face_detector=FakeDetector(0), metadata=False)
+    assert report.videos[0].face_outcome == "no_detection_in_sample"
+    assert report.summary.overall == "incomplete"  # metadata scanner did not run
+    full = run_scan(root, face_detector=FakeDetector(0))
+    assert full.summary.overall == "no_detections_in_sample"
+    assert "NOT a clean bill of health" in render_markdown(full)
+
+
+def test_unreadable_video_makes_scan_incomplete(tmp_path: Path) -> None:
+    root = make_folder(tmp_path / "ds")
+    (root / "broken.mp4").write_bytes(b"not a video")
+    report = run_scan(root, face_detector=FakeDetector(0))
+    assert report.videos[0].readable is False
+    assert report.videos[0].face_outcome == "unreadable"
+    assert report.summary.overall == "incomplete"
+    assert report.summary.complete is False
+
+
+def test_dataset_without_videos(tmp_path: Path) -> None:
+    root = make_folder(tmp_path / "ds")
+    summary = run_scan(root, face_detector=FakeDetector(0)).summary
+    assert summary.overall == "no_media_found"
+    assert summary.complete is False
+
+
+def test_sampling_respects_policy(tmp_path: Path) -> None:
+    root = make_folder(tmp_path / "ds")
+    write_video(root / "a.mp4", frames=100)
+    policy = SamplingPolicy(interval_seconds=1, min_frames_per_video=2, max_frames_per_video=4)
+    report = run_scan(root, policy=policy, face_detector=FakeDetector(0))
+    assert len(report.videos[0].sampled_frame_indices) == 4
+
+
+def test_demo_dataset_finds_real_face_and_location_tag(tmp_path: Path) -> None:
+    pytest.importorskip("skimage")
+    dataset = create_demo_dataset(tmp_path / "demo")
+    report = run_scan(dataset)
+    by_name = {
+        name: next(v for v in report.videos if v.path_id == path_identifier(name, report.path_salt))
+        for name in (
+            "clip_with_face.mp4", "clip_plain.mp4", "clip_geotagged.mp4",
+            "clip_dark_face.mp4", "clip_screen_text.mp4",
+        )
+    }
+    assert len(report.videos) == 5
+    assert by_name["clip_with_face.mp4"].face_outcome == "detections"
+    assert by_name["clip_dark_face.mp4"].face_outcome == "detections"  # robust mode
+    assert by_name["clip_plain.mp4"].face_outcome == "no_detection_in_sample"
+    assert by_name["clip_geotagged.mp4"].sensitive_metadata_keys
+    assert by_name["clip_dark_face.mp4"].frames_low_light > 0
+    assert "clip_with_face.mp4" not in report.model_dump_json()
+    assert report.summary.videos_with_sensitive_metadata == 1
+    assert report.summary.videos_with_face_detections == 2
+    # values of tags must never be stored
+    assert "+00.0000" not in report.model_dump_json()
+
+
+def test_demo_dark_face_is_missed_without_robust_mode(tmp_path: Path) -> None:
+    pytest.importorskip("skimage")
+    dataset = create_demo_dataset(tmp_path / "demo")
+    report = run_scan(dataset, robust=False)
+    dark = next(
+        v for v in report.videos if v.path_id == path_identifier("clip_dark_face.mp4", report.path_salt)
+    )
+    assert dark.face_outcome == "no_detection_in_sample"
+    assert dark.quality_limited  # the report says this negative is not reliable
+
+
+@pytest.mark.parametrize(
+    ("key", "expected"),
+    [
+        ("location", True),
+        ("com.apple.quicktime.location.ISO6709", True),
+        ("creation_time", True),
+        ("com.apple.quicktime.model", True),
+        ("encoder", False),
+        ("handler_name", False),
+    ],
+)
+def test_sensitive_key_detection(key: str, expected: bool) -> None:
+    assert is_sensitive_key(key) is expected
+
+
+def test_sampling_policy_rejects_minimum_above_maximum() -> None:
+    with pytest.raises(ValueError, match="cannot exceed"):
+        SamplingPolicy(min_frames_per_video=5, max_frames_per_video=4)
+
+
+def test_partial_decode_marks_face_scanner_partial(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from lethe.scan import runner
+
+    root = make_folder(tmp_path / "ds")
+    write_video(root / "a.mp4")
+    monkeypatch.setattr(
+        runner,
+        "_scan_frames",
+        lambda *_args, **_kwargs: {
+            "readable": True,
+            "sampling_complete": False,
+            "planned_sample_count": 3,
+            "sampled_frame_indices": (4, 14),
+            "face_counts": [0, 0],
+        },
+    )
+    report = run_scan(root, face_detector=FakeDetector(0), metadata=False)
+    assert report.videos[0].readable is True
+    assert report.videos[0].sampling_complete is False
+    assert report.scanners[0].status == "partial"
+    assert report.summary.complete is False
+
+
+def test_dataset_mutation_during_scan_is_reported(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from lethe.scan import runner
+
+    root = make_folder(tmp_path / "ds")
+    write_video(root / "a.mp4")
+    original = runner.build_inventory
+    calls = 0
+
+    def changing_inventory(*args: Any, **kwargs: Any):
+        nonlocal calls
+        calls += 1
+        result = original(*args, **kwargs)
+        if calls == 1:
+            (root / "new-file.txt").write_text("changed during scan", encoding="utf-8")
+        return result
+
+    monkeypatch.setattr(runner, "build_inventory", changing_inventory)
+    report = run_scan(root, face_detector=FakeDetector(0), metadata=False)
+    assert report.dataset_stable is False
+    assert report.scanners[0].status == "partial"
+    assert report.summary.complete is False
+
+
+def test_face_detector_exception_is_reported_as_failed(tmp_path: Path) -> None:
+    class DetectorCrash(Exception):
+        pass
+
+    class BrokenDetector:
+        name = "broken"
+        version = "test"
+        parameters: ClassVar[dict[str, str | int | float]] = {}
+
+        def count_faces(self, frame: Any) -> int:
+            raise DetectorCrash("synthetic detector failure")
+
+    root = make_folder(tmp_path / "ds")
+    write_video(root / "a.mp4")
+    report = run_scan(root, face_detector=BrokenDetector(), metadata=False)
+    assert report.scanners[0].status == "failed"
+    assert "DetectorCrash" in (report.scanners[0].detail or "")
+    assert report.videos[0].face_outcome == "failed"
+    assert report.summary.complete is False
+
+
+def test_unexpected_metadata_scanner_exception_is_failed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from lethe.scan import runner
+
+    root = make_folder(tmp_path / "ds")
+    write_video(root / "a.mp4")
+
+    class MetadataCrash(Exception):
+        pass
+
+    def broken_metadata(_path: Path):
+        raise MetadataCrash("synthetic metadata failure")
+
+    monkeypatch.setattr(runner, "inspect_container", broken_metadata)
+    report = run_scan(root, faces=False, metadata=True)
+    assert report.scanners[1].status == "failed"
+    assert "MetadataCrash" in (report.scanners[1].detail or "")
+    assert report.summary.complete is False
+
+
+def test_legacy_scan_report_v0_2_remains_readable(tmp_path: Path) -> None:
+    root = make_folder(tmp_path / "legacy")
+    write_video(root / "clip.mp4")
+    payload = run_scan(root, face_detector=FakeDetector(0)).model_dump(mode="json")
+    payload["schema_version"] = "0.2.0"
+    payload.pop("tabular_files", None)
+    parsed = ScanReport.model_validate(payload)
+    assert parsed.schema_version == "0.2.0"
+    assert parsed.tabular_files == ()
