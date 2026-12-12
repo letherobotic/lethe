@@ -8,7 +8,7 @@ import pytest
 cv2 = pytest.importorskip("cv2")
 np = pytest.importorskip("numpy")
 
-from lethe.inventory import hash_file, inventory_digest, build_inventory
+from lethe.inventory import build_inventory, hash_file, inventory_digest
 from lethe.inventory.digest import path_identifier
 from lethe.remediation import RemediationError, create_remediation
 from lethe.scan.models import (
