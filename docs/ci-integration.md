@@ -5,10 +5,13 @@
 The maintained repository workflow is `.github/workflows/ci.yml`. It runs on pushes to `main`, pull requests and manual dispatch. The matrix currently checks Python 3.11 and 3.12 and runs:
 
 - Dependency consistency via `python -m pip check`.
+- Known-vulnerability audit of installed Python dependencies via `pip-audit`.
 - Ruff linting via `ruff check .`.
 - The test suite with coverage reporting via `pytest --cov=lethe`.
 
-A separate CodeQL workflow analyzes Python changes. Dependabot checks Python and GitHub Actions dependencies weekly.
+Separate security workflows run CodeQL analysis for Python and Gitleaks secret scanning on repository history. The CI job also runs `pip-audit` against the installed environment. Dependabot checks Python and GitHub Actions dependencies weekly.
+
+The checks are read-only: pull-request workflows receive only the permissions they need and do not receive deployment or dataset-signing credentials. Security findings must be triaged before merging; dependency alerts should be resolved through reviewed updates rather than broad, unverified version-range changes.
 
 ## Run the same checks locally
 
