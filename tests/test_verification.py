@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 cv2 = pytest.importorskip("cv2")
 np = pytest.importorskip("numpy")
-from lethe.inventory import hash_file, inventory_digest, build_inventory
+from lethe.inventory import inventory_digest, build_inventory
 from lethe.remediation import create_remediation
 from lethe.scan.models import DetectionBoundingBox, DetectionEvent, ReportDataset, SamplingPolicy, ScanReport, ScanSummary, ScannerResult, VideoResult
 from lethe.inventory.digest import path_identifier
