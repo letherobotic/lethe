@@ -107,8 +107,10 @@ def render_markdown(report: ScanReport) -> str:
     lines += ["", "## Detection events", ""]
     if report.events:
         lines += [
-            "| Event | Category | File ID | Timestamp | Frame | Bounding box (x, y, w, h) | "
-            "Signals | Confidence | Detector |",
+            (
+                "| Event | Category | File ID | Timestamp | Frame | Bounding box (x, y, w, h) | "
+                "Signals | Confidence | Detector |"
+            ),
             "| --- | --- | --- | ---: | ---: | --- | --- | ---: | --- |",
         ]
         for event in report.events[:200]:
