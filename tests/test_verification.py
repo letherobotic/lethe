@@ -1,14 +1,26 @@
 from __future__ import annotations
-import json
+
 from pathlib import Path
+
 import pytest
+
 cv2 = pytest.importorskip("cv2")
 np = pytest.importorskip("numpy")
-from lethe.inventory import inventory_digest, build_inventory
-from lethe.remediation import create_remediation
-from lethe.scan.models import DetectionBoundingBox, DetectionEvent, ReportDataset, SamplingPolicy, ScanReport, ScanSummary, ScannerResult, VideoResult
+
+from lethe.inventory import build_inventory, inventory_digest
 from lethe.inventory.digest import path_identifier
-from lethe.verification import verify_remediation, MANIFEST_NAME, DIGEST_NAME
+from lethe.remediation import create_remediation
+from lethe.scan.models import (
+    DetectionBoundingBox,
+    DetectionEvent,
+    ReportDataset,
+    SamplingPolicy,
+    ScanReport,
+    ScanSummary,
+    ScannerResult,
+    VideoResult,
+)
+from lethe.verification import DIGEST_NAME, MANIFEST_NAME, verify_remediation
 
 def _write_video(path: Path) -> None:
     writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 10, (64, 48))
