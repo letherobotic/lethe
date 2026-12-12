@@ -15,12 +15,13 @@ from lethe.scan.models import (
     DetectionEvent,
     ReportDataset,
     SamplingPolicy,
+    ScannerResult,
     ScanReport,
     ScanSummary,
-    ScannerResult,
     VideoResult,
 )
 from lethe.verification import DIGEST_NAME, MANIFEST_NAME, verify_remediation
+
 
 def _write_video(path: Path) -> None:
     writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 10, (64, 48))
