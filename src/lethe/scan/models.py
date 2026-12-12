@@ -146,8 +146,35 @@ class TabularFileResult(StrictModel):
     columns_inspected: int = Field(default=0, ge=0)
     findings: tuple[TabularFinding, ...] = ()
 
+class DetectionBoundingBox(StrictModel):
+    """Axis-aligned pixel coordinates in the original sampled video frame."""
+
+    x: float = Field(ge=0)
+    y: float = Field(ge=0)
+    width: float = Field(gt=0)
+    height: float = Field(gt=0)
+
+
+class DetectionEvent(StrictModel):
+    """Privacy-safe, frame-local detection evidence; never contains source text or media."""
+
+    event_id: str = Field(min_length=1, max_length=64)
+    path_id: str = Field(pattern=r"^[a-f0-9]{64}$")
+    modality: Literal["video"] = "video"
+    category: Literal["face", "sensitive_text"]
+    signals: tuple[str, ...] = ()
+    frame_index: int = Field(ge=0)
+    timestamp_seconds: float | None = Field(default=None, ge=0)
+    bounding_box: DetectionBoundingBox
+    frame_width: int = Field(gt=0)
+    frame_height: int = Field(gt=0)
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    detector: str = Field(min_length=1, max_length=128)
+    detector_version: str = Field(min_length=1, max_length=128)
+
+
 class ScanReport(StrictModel):
-    schema_version: Literal["0.2.0", "0.3.0", "0.4.0"] = "0.4.0"
+    schema_version: Literal["0.2.0", "0.3.0", "0.4.0", "0.5.0"] = "0.5.0"
     report_id: str
     created_at: str
     lethe_version: str
@@ -160,6 +187,8 @@ class ScanReport(StrictModel):
     scanners: tuple[ScannerResult, ...]
     videos: tuple[VideoResult, ...]
     tabular_files: tuple[TabularFileResult, ...] = ()
+    events: tuple[DetectionEvent, ...] = ()
+    events_truncated: bool = False
     policy_evaluation: dict[str, Any] | None = None
     summary: ScanSummary
     limitations: tuple[str, ...] = DEFAULT_LIMITATIONS
