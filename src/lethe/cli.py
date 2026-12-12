@@ -19,6 +19,7 @@ from lethe.remediation import create_remediation
 from lethe.scan import SamplingPolicy, ScanReport, render_html, render_markdown, run_scan
 from lethe.scan.assessment import render_assessment_html
 from lethe.scan.faces import YUNET_MODEL_SHA256, download_yunet_model
+from lethe.studio import build_studio
 from lethe.verification import verify_remediation
 
 app = typer.Typer(
@@ -516,6 +517,29 @@ def verify_remediation_command(
     typer.echo(json.dumps(result, indent=2, sort_keys=True))
     if result["status"] != "VERIFIED":
         raise typer.Exit(code=1)
+
+
+@app.command()
+def studio(
+    dataset: Path,
+    report_file: Path = typer.Option(..., "--report", "-r", help="Scan Report JSON to review."),  # noqa: B008
+    output: Path = typer.Option(Path("./lethe-studio"), "--output", "-o", help="New local workspace directory."),  # noqa: B008
+    remediation_dir: Path | None = typer.Option(None, "--remediation-dir", help="Optional independently verified remediation output."),  # noqa: B008
+) -> None:
+    """Build an offline HTML review workspace for a dataset and Scan Report."""
+    try:
+        report = ScanReport.model_validate_json(report_file.read_text(encoding="utf-8"))
+        result = build_studio(dataset, report, output, remediation_dir)
+    except (LetheError, OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps({
+        "workspace": str(output),
+        "index": str(output / "index.html"),
+        "event_count": result["event_count"],
+        "preview_count": result["preview_count"],
+        "offline": result["offline"],
+    }, indent=2, sort_keys=True))
 
 
 @app.command()
