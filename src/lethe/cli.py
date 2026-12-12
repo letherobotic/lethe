@@ -119,7 +119,7 @@ def passport_create(
         if resolved_output == resolved_dataset or resolved_dataset in resolved_output.parents:
             raise PassportError("Passport output must be outside the dataset directory")
         key_password = password_file.read_text(encoding="utf-8").rstrip("\r\n").encode() if password_file else getpass.getpass("Private key passphrase: ").encode()
-        result = create_passport(dataset, private_key, report_path=report, claims_path=claims, private_key_password=key_password, source_manifest_path=source_manifest)
+        result = create_passport(dataset, private_key, report_path=report, claims_path=claims, private_key_password=key_password, source_manifest_path=source_manifest, remediation_output_dir=remediation_dir)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(result.model_dump_json(indent=2), encoding="utf-8")
     except (LetheError, OSError, ValueError) as exc:
@@ -532,9 +532,10 @@ def verify(
     public_key: Path = typer.Option(..., "--pubkey", "-k"),  # noqa: B008
     report_file: Path | None = typer.Option(None, "--report", help="Also check the inspection report hash."),  # noqa: B008
     source_manifest: Path | None = typer.Option(None, "--source-manifest", help="Verify the detached source manifest bound into the passport."),  # noqa: B008
+    remediation_dir: Path | None = typer.Option(None, "--remediation-dir", help="Verify the remediation output bound into the passport."),  # noqa: B008
 ) -> None:
     """Verify passport signature and compare the dataset file inventory."""
-    result = verify_passport(passport_file, dataset, public_key, report_path=report_file, source_manifest_path=source_manifest)
+    result = verify_passport(passport_file, dataset, public_key, report_path=report_file, source_manifest_path=source_manifest, remediation_output_dir=remediation_dir)
     typer.echo(json.dumps(result, indent=2, sort_keys=True))
     if result["status"] != "INTACT":
         raise typer.Exit(code=1)
