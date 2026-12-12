@@ -13,10 +13,10 @@ Lethe is built in the open. You do not need to be a robotics researcher or an ex
 
 ## Where to start
 
-- [Good first issues](https://github.com/christopherdikesa/lethe/labels/good%20first%20issue)
-- [Help wanted](https://github.com/christopherdikesa/lethe/labels/help%20wanted)
-- [Open issues](https://github.com/christopherdikesa/lethe/issues)
-- [Discussions](https://github.com/christopherdikesa/lethe/discussions)
+- [Good first issues](https://github.com/letherobotic/lethe/labels/good%20first%20issue)
+- [Help wanted](https://github.com/letherobotic/lethe/labels/help%20wanted)
+- [Open issues](https://github.com/letherobotic/lethe/issues)
+- [Discussions](https://github.com/letherobotic/lethe/discussions)
 - [Contribution guide](../CONTRIBUTING.md)
 - [Security policy](../SECURITY.md)
 
