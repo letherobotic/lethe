@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 import json
 from pathlib import Path
 
@@ -12,17 +11,7 @@ from lethe.inventory import build_inventory, inventory_digest
 from lethe.inventory.digest import path_identifier
 from lethe.passport import create_passport, verify_passport
 from lethe.remediation import create_remediation
-from lethe.scan.models import (
-    DetectionBoundingBox,
-    DetectionEvent,
-    ReportDataset,
-    SamplingPolicy,
-    ScannerResult,
-    ScanReport,
-    ScanSummary,
-    VideoResult,
-)
-
+from lethe.scan.models import DetectionBoundingBox, DetectionEvent, ReportDataset, SamplingPolicy, ScanReport, ScanSummary, ScannerResult, VideoResult
 
 def _dataset(root: Path) -> tuple[Path, Path]:
     root.mkdir()
