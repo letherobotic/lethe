@@ -16,6 +16,30 @@ def test_pattern_detection_counts_without_returning_values() -> None:
     assert all(isinstance(value, int) for value in counts.values())
 
 
+def test_ocr_returns_sensitive_region_geometry_without_recognized_text() -> None:
+    from types import SimpleNamespace
+
+    from lethe.scan.ocr import TextScanner
+
+    scanner = TextScanner.__new__(TextScanner)
+    scanner._engine = lambda _image: SimpleNamespace(
+        txts=["private.person@example.org"],
+        scores=[0.99],
+        boxes=[[[10, 20], [70, 20], [70, 35], [10, 35]]],
+    )
+    frame = type("Frame", (), {"shape": (100, 120, 3)})()
+
+    result = scanner.scan_frame(frame)
+
+    assert result.regions == 1
+    assert result.patterns == {"email": 1}
+    assert len(result.detections) == 1
+    assert result.detections[0].bounding_box == (10.0, 20.0, 60.0, 15.0)
+    assert result.detections[0].categories == ("email",)
+    assert result.detections[0].confidence == pytest.approx(0.99)
+    assert "private.person@example.org" not in repr(result)
+
+
 def test_non_luhn_digits_are_not_a_card() -> None:
     assert "payment_card" not in find_patterns("ref 1234 5678 9012 3456")
 
