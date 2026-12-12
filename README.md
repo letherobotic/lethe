@@ -1,6 +1,11 @@
 # Lethe
 
 <p align="center">
+  <img src="docs/lethe-logo.svg" alt="Lethe logo" width="220">
+</p>
+
+
+<p align="center">
   <strong>Privacy · Provenance · Integrity for Physical AI</strong>
 </p>
 
