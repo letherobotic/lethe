@@ -133,6 +133,7 @@ def _write_studio(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Lethe Studio · Local Review</title>
 <style>
 :root{{color-scheme:light;--ink:#18212f;--muted:#667085;--line:#e4e7ec;--paper:#f7f8fa;--panel:#fff;--accent:#254b72}}
