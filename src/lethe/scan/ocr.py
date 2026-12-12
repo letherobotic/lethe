@@ -131,9 +131,9 @@ class TextScanner:
         return confident, len(texts)
 
     def _variant(self, name: str, frame: Any) -> Any | None:
-        cv2 = self._cv2
         if name == "original":
             return frame
+        cv2 = self._cv2
         if name == "mirror":
             return cv2.flip(frame, 1)
         if name == "upscale2x":
