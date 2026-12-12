@@ -16,6 +16,7 @@ from lethe.passport import create_passport, verify_passport
 from lethe.passport.models import DatasetPassport
 from lethe.policy import evaluate_policy, load_policy
 from lethe.scan import SamplingPolicy, ScanReport, render_html, render_markdown, run_scan
+from lethe.remediation import create_remediation
 from lethe.scan.assessment import render_assessment_html
 from lethe.scan.faces import YUNET_MODEL_SHA256, download_yunet_model
 
@@ -476,6 +477,27 @@ def model_download(
         "sha256": YUNET_MODEL_SHA256,
         "license": "MIT",
     }, indent=2))
+
+
+@app.command()
+def remediate(
+    dataset: Path,
+    report_file: Path = typer.Option(..., "--report", "-r", help="Scan Report JSON containing spatial events."),
+    output: Path = typer.Option(Path("./lethe-remediated-frames"), "--output", "-o", help="New output directory outside the dataset."),
+) -> None:
+    """Create blurred sampled-frame derivatives without modifying source media."""
+    try:
+        report = ScanReport.model_validate_json(report_file.read_text(encoding="utf-8"))
+        result = create_remediation(dataset, report, output)
+    except (LetheError, OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps({
+        "output": str(output),
+        "artifact_count": len(result["artifacts"]),
+        "source_mutation": result["source_mutation"],
+        "manifest": str(output / "remediation-manifest.json"),
+    }, indent=2, sort_keys=True))
 
 
 @app.command()
