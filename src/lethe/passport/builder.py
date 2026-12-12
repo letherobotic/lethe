@@ -20,6 +20,7 @@ from lethe.passport.models import (
     PassportPayload,
     PassportSignature,
     ProvenanceDeclarations,
+    RemediationReference,
 )
 from lethe.passport.source import load_supabase_source_reference
 from lethe.scan.models import ScanReport
@@ -33,10 +34,11 @@ def create_passport(
     claims_path: Path | None = None,
     private_key_password: bytes | None = None,
     source_manifest_path: Path | None = None,
+    remediation_output_dir: Path | None = None,
 ) -> DatasetPassport:
     descriptor = detect_dataset(dataset_root)
     root = descriptor.root
-    for output in (report_path, claims_path, source_manifest_path):
+    for output in (report_path, claims_path, source_manifest_path, remediation_output_dir):
         if output is not None:
             resolved = output.expanduser().resolve()
             if resolved == root or root in resolved.parents:
@@ -89,6 +91,24 @@ def create_passport(
             raise PassportError("Invalid claims file") from exc
 
     source_reference = load_supabase_source_reference(source_manifest_path) if source_manifest_path is not None else None
+    remediation_reference = None
+    if remediation_output_dir is not None:
+        from lethe.verification import verify_remediation
+
+        verification = verify_remediation(root, remediation_output_dir)
+        if verification.get("status") != "VERIFIED":
+            raise PassportError(
+                f"Remediation evidence failed verification: {verification.get('status')}"
+            )
+        if verification.get("source_inventory_sha256") != current_digest:
+            raise PassportError("Remediation evidence is not bound to the current dataset inventory")
+        remediation_reference = RemediationReference(
+            manifest_sha256=verification["manifest_sha256"],
+            source_inventory_sha256=current_digest,
+            artifact_count=verification["artifacts_verified"],
+            method="sampled_frame_derivatives",
+            verification_status="verified",
+        )
 
     payload = PassportPayload(
         passport_id=str(uuid.uuid4()),
@@ -105,6 +125,7 @@ def create_passport(
         path_salt=path_salt,
         files=files,
         source=source_reference,
+        remediation=remediation_reference,
         inspection=inspection,
         provenance=provenance,
         consent=consent,
