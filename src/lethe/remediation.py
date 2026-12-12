@@ -4,6 +4,7 @@ This first remediation target emits blurred sampled-frame derivatives. It never
 rewrites source media and does not claim to produce a fully anonymized video.
 """
 from __future__ import annotations
+
 import hashlib
 import json
 import shutil
