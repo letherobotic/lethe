@@ -1,11 +1,13 @@
 # Scan Report v0.5.0
 
+See [Detection Events](detection-events.md) for the event contract, coordinate semantics, privacy properties and resource bounds.
+
 Produced by Lethe scan. The report records what was inspected and what was found.
 
 ## Stored data and privacy
 
 The report stores counts, frame indices, durations, stream facts, metadata tag key names,
-a salted path identifier for each video, and an inventory digest. It does not store raw
+a salted path identifier for each video, an inventory digest and bounded frame-local detection events. Events contain bounding boxes and pattern labels only; recognized OCR text and raw paths are not stored. It does not store raw
 dataset paths, frames, face crops, embeddings, transcripts, or metadata tag values.
 
 Path identifiers are pseudonyms, not anonymization. The salt is included so the passport
