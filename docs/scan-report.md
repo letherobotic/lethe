@@ -105,7 +105,7 @@ by RapidOCR. Weak readings are retried on a mirrored copy (text seen in reflecti
 enhanced copy and an upscale; the most confident reading wins. Recognised text is analysed in
 memory and discarded: the report stores only `frames_with_text`, `max_text_regions_in_frame` and
 `text_pattern_counts` (email, url, phone, payment_card, national_id_like, ip_address,
-plate_like). Detected text makes the overall result `findings_detected` for review. OCR is an
+plate_like). Spatial events are emitted when the OCR backend returns valid region boxes; see [Detection Events](detection-events.md). Detected text makes the overall result `findings_detected` for review. OCR is an
 optional scanner: when it is off or unavailable the report says so (`ocr-text` not_run /
 unavailable) and the limitations list states it.
 
