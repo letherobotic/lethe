@@ -58,9 +58,19 @@ def find_patterns(text: str) -> dict[str, int]:
 
 
 @dataclass(frozen=True, slots=True)
+class TextRegionDetection:
+    """Sensitive-text region metadata; recognized text itself is deliberately excluded."""
+
+    bounding_box: tuple[float, float, float, float]
+    categories: tuple[str, ...]
+    confidence: float
+
+
+@dataclass(frozen=True, slots=True)
 class TextFrameResult:
     regions: int = 0
     patterns: dict[str, int] = field(default_factory=dict)
+    detections: tuple[TextRegionDetection, ...] = ()
 
 
 class TextScanner:
@@ -91,22 +101,39 @@ class TextScanner:
             "variants": ",".join(self.VARIANTS),
         }
 
-    def _recognise(self, image: Any) -> tuple[list[tuple[str, float]], int]:
-        """Return (confident readings, number of text regions the engine found at all)."""
+    def _recognise(
+        self, image: Any
+    ) -> tuple[list[tuple[str, float, tuple[float, float, float, float] | None]], int]:
+        """Return confident readings with optional boxes; raw text stays in process memory."""
         result = self._engine(image)
         texts = getattr(result, "txts", None)
         scores = getattr(result, "scores", None)
+        boxes = getattr(result, "boxes", None)
         if not texts:
             return [], 0
-        confident = [
-            (t, float(s)) for t, s in zip(texts, scores or (), strict=False) if s >= MIN_CONFIDENCE
-        ]
+        confident = []
+        score_values = scores if scores is not None else ()
+        for index, (text, score) in enumerate(zip(texts, score_values, strict=False)):
+            score_value = float(score)
+            if score_value < MIN_CONFIDENCE:
+                continue
+            box = None
+            if boxes is not None and index < len(boxes):
+                points = boxes[index]
+                try:
+                    xs = [float(point[0]) for point in points]
+                    ys = [float(point[1]) for point in points]
+                    if xs and ys:
+                        box = (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+                except (TypeError, ValueError, IndexError):
+                    box = None
+            confident.append((str(text), score_value, box))
         return confident, len(texts)
 
     def _variant(self, name: str, frame: Any) -> Any | None:
-        cv2 = self._cv2
         if name == "original":
             return frame
+        cv2 = self._cv2
         if name == "mirror":
             return cv2.flip(frame, 1)
         if name == "upscale2x":
@@ -134,16 +161,17 @@ class TextScanner:
         (c) nothing was found and the frame was flagged as degraded. The best reading (largest
         summed confidence) wins, which also selects the mirrored variant for reflections.
         """
-        best: list[tuple[str, float]] = []
+        best: list[tuple[str, float, tuple[float, float, float, float] | None]] = []
         best_score = 0.0
+        best_variant = "original"
         for position, name in enumerate(self.VARIANTS):
             variant = self._variant(name, frame)
             if variant is None:
                 continue
             reading, raw_regions = self._recognise(variant)
-            score = sum(s for _t, s in reading)
+            score = sum(confidence for _text, confidence, _box in reading)
             if score > best_score:
-                best, best_score = reading, score
+                best, best_score, best_variant = reading, score, name
             if position == 0:
                 mean = best_score / len(best) if best else 0.0
                 weak = (raw_regions > 0 and mean < STRONG_MEAN_CONFIDENCE) or (
@@ -155,5 +183,33 @@ class TextScanner:
                 break
         if not best:
             return TextFrameResult()
-        joined = "\n".join(t for t, _s in best)
-        return TextFrameResult(regions=len(best), patterns=find_patterns(joined))
+        joined = "\n".join(text for text, _confidence, _box in best)
+        detections = []
+        frame_height, frame_width = frame.shape[:2]
+        for text, confidence, box in best:
+            categories = tuple(sorted(find_patterns(text)))
+            if box is None or not categories:
+                continue
+            x, y, width, height = box
+            if best_variant == "mirror":
+                x = frame_width - (x + width)
+            elif best_variant == "upscale2x":
+                x, y, width, height = x / 2, y / 2, width / 2, height / 2
+            x = max(0.0, min(float(frame_width), x))
+            y = max(0.0, min(float(frame_height), y))
+            width = max(0.0, min(float(frame_width) - x, width))
+            height = max(0.0, min(float(frame_height) - y, height))
+            if width <= 0 or height <= 0:
+                continue
+            detections.append(
+                TextRegionDetection(
+                    bounding_box=(x, y, width, height),
+                    categories=categories,
+                    confidence=confidence,
+                )
+            )
+        return TextFrameResult(
+            regions=len(best),
+            patterns=find_patterns(joined),
+            detections=tuple(detections),
+        )

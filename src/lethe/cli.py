@@ -15,9 +15,11 @@ from lethe.inventory import build_inventory, hash_file
 from lethe.passport import create_passport, verify_passport
 from lethe.passport.models import DatasetPassport
 from lethe.policy import evaluate_policy, load_policy
+from lethe.remediation import create_remediation
 from lethe.scan import SamplingPolicy, ScanReport, render_html, render_markdown, run_scan
 from lethe.scan.assessment import render_assessment_html
 from lethe.scan.faces import YUNET_MODEL_SHA256, download_yunet_model
+from lethe.verification import verify_remediation
 
 app = typer.Typer(
     name="lethe",
@@ -109,6 +111,7 @@ def passport_create(
     claims: Path | None = typer.Option(None, "--claims", help="Optional JSON file with provenance and consent declarations."),  # noqa: B008
     password_file: Path | None = typer.Option(None, "--password-file", help="Read private-key passphrase from a protected file."),  # noqa: B008
     source_manifest: Path | None = typer.Option(None, "--source-manifest", help="Bind a detached Supabase source manifest into the signed passport."),  # noqa: B008
+    remediation_dir: Path | None = typer.Option(None, "--remediation-dir", help="Bind verified remediation output into Dataset Passport v2."),  # noqa: B008
 ) -> None:
     """Create a signed passport for a dataset."""
     try:
@@ -117,7 +120,7 @@ def passport_create(
         if resolved_output == resolved_dataset or resolved_dataset in resolved_output.parents:
             raise PassportError("Passport output must be outside the dataset directory")
         key_password = password_file.read_text(encoding="utf-8").rstrip("\r\n").encode() if password_file else getpass.getpass("Private key passphrase: ").encode()
-        result = create_passport(dataset, private_key, report_path=report, claims_path=claims, private_key_password=key_password, source_manifest_path=source_manifest)
+        result = create_passport(dataset, private_key, report_path=report, claims_path=claims, private_key_password=key_password, source_manifest_path=source_manifest, remediation_output_dir=remediation_dir)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(result.model_dump_json(indent=2), encoding="utf-8")
     except (LetheError, OSError, ValueError) as exc:
@@ -479,6 +482,43 @@ def model_download(
 
 
 @app.command()
+def remediate(
+    dataset: Path,
+    report_file: Path = typer.Option(..., "--report", "-r", help="Scan Report JSON containing spatial events."),  # noqa: B008
+    output: Path = typer.Option(Path("./lethe-remediated-frames"), "--output", "-o", help="New output directory outside the dataset."),  # noqa: B008
+) -> None:
+    """Create blurred sampled-frame derivatives without modifying source media."""
+    try:
+        report = ScanReport.model_validate_json(report_file.read_text(encoding="utf-8"))
+        result = create_remediation(dataset, report, output)
+    except (LetheError, OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps({
+        "output": str(output),
+        "artifact_count": len(result["artifacts"]),
+        "source_mutation": result["source_mutation"],
+        "manifest": str(output / "remediation-manifest.json"),
+    }, indent=2, sort_keys=True))
+
+
+@app.command("verify-remediation")
+def verify_remediation_command(
+    dataset: Path,
+    output: Path = typer.Option(..., "--output", "-o", help="Remediation output directory."),  # noqa: B008
+) -> None:
+    """Verify source inventory, remediation manifest and derivative artifacts."""
+    try:
+        result = verify_remediation(dataset, output)
+    except (LetheError, OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps(result, indent=2, sort_keys=True))
+    if result["status"] != "VERIFIED":
+        raise typer.Exit(code=1)
+
+
+@app.command()
 def schema() -> None:
     """Print the JSON Schema for the current Dataset Passport contract."""
     from lethe.passport.models import DatasetPassport
@@ -493,9 +533,10 @@ def verify(
     public_key: Path = typer.Option(..., "--pubkey", "-k"),  # noqa: B008
     report_file: Path | None = typer.Option(None, "--report", help="Also check the inspection report hash."),  # noqa: B008
     source_manifest: Path | None = typer.Option(None, "--source-manifest", help="Verify the detached source manifest bound into the passport."),  # noqa: B008
+    remediation_dir: Path | None = typer.Option(None, "--remediation-dir", help="Verify the remediation output bound into the passport."),  # noqa: B008
 ) -> None:
     """Verify passport signature and compare the dataset file inventory."""
-    result = verify_passport(passport_file, dataset, public_key, report_path=report_file, source_manifest_path=source_manifest)
+    result = verify_passport(passport_file, dataset, public_key, report_path=report_file, source_manifest_path=source_manifest, remediation_output_dir=remediation_dir)
     typer.echo(json.dumps(result, indent=2, sort_keys=True))
     if result["status"] != "INTACT":
         raise typer.Exit(code=1)

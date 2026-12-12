@@ -22,6 +22,7 @@ VerificationStatus = Literal[
     "SIGNATURE_INVALID",
     "KEY_NOT_TRUSTED",
     "INVALID_PASSPORT",
+    "REMEDIATION_MISMATCH",
 ]
 
 
@@ -31,6 +32,7 @@ def verify_passport(
     trusted_public_key_path: Path,
     report_path: Path | None = None,
     source_manifest_path: Path | None = None,
+    remediation_output_dir: Path | None = None,
 ) -> dict:
     try:
         raw = json.loads(passport_path.read_text(encoding="utf-8"))
@@ -113,6 +115,23 @@ def verify_passport(
             return {"status": "REPORT_MISMATCH", "message": "Report references files outside signed inventory."}
         report_verified = True
 
+    signed_remediation = passport.payload.remediation
+    if signed_remediation is not None:
+        if remediation_output_dir is None:
+            return {"status": "REMEDIATION_MISMATCH", "message": "Passport requires its remediation output directory."}
+        from lethe.verification import verify_remediation
+
+        remediation_result = verify_remediation(dataset_root, remediation_output_dir)
+        if (
+            remediation_result.get("status") != "VERIFIED"
+            or remediation_result.get("manifest_sha256") != signed_remediation.manifest_sha256
+            or remediation_result.get("source_inventory_sha256") != signed_remediation.source_inventory_sha256
+            or remediation_result.get("artifacts_verified") != signed_remediation.artifact_count
+        ):
+            return {"status": "REMEDIATION_MISMATCH", "message": "Remediation evidence does not match the signed passport."}
+    elif remediation_output_dir is not None:
+        return {"status": "REMEDIATION_MISMATCH", "message": "Remediation output was supplied but is not bound by this passport."}
+
     return {
         "status": "INTACT",
         "passport_id": passport.payload.passport_id,
@@ -123,5 +142,6 @@ def verify_passport(
         "inspection_overall": inspection.summary.overall if inspection.summary else None,
         "report_verified": report_verified,
         "report_verification_required": inspection.report_sha256 is not None and not report_verified,
+        "remediation_verified": signed_remediation is not None,
         "message": "Signature and dataset file inventory are valid. This is not a privacy or consent certification.",
     }

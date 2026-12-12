@@ -20,7 +20,7 @@ Other robotics dataset formats, streaming multi-terabyte manifests, point clouds
 3. Read supported dataset metadata.
 4. Sample video frames using an explicit interval and maximum frame cap.
 5. Run available scanners: face detection, frame-quality heuristics, OCR, container metadata and optional LeRobot Parquet inspection.
-6. Record scanner availability, sample coverage, findings, partial states and dataset stability in a machine-readable Scan Report.
+6. Record scanner availability, sample coverage, aggregate findings, bounded frame-local detection events, partial states and dataset stability in a machine-readable Scan Report.
 7. Optionally evaluate a strict YAML policy against that report.
 8. Build a Dataset Passport binding the inventory digest, inspection summary, policy evaluation, and provider declarations.
 9. Sign the canonical payload using Ed25519 and verify it later using an independently trusted public key.
@@ -29,7 +29,7 @@ Other robotics dataset formats, streaming multi-terabyte manifests, point clouds
 
 - dataset: local format detection and LeRobot v3 / video-folder descriptors.
 - inventory: safe file traversal, SHA-256 hashing, inventory digest and path identifiers.
-- scan: frame sampling, video decoding, scanner orchestration, report models and renderers.
+- scan: frame sampling, video decoding, scanner orchestration, bounded detection-event models, report models and renderers.
 - scan/faces: Haar/YuNet face detection and robust image variants.
 - scan/quality: low-light, contrast, blur and glare heuristics.
 - scan/text: optional OCR and sensitive-pattern counters; recognized text is discarded.
@@ -66,4 +66,4 @@ Lethe inventories the dataset before and after scanning. A changed inventory mar
 
 Reproducible runs should record Lethe/Python versions, OS/architecture, installed extras, scanner status, sampling options, model selection, dataset revision and policy digest.
 
-See docs/scan-report.md, docs/dataset-passport.md, docs/policies-and-keys.md, docs/ci-integration.md and docs/limitations.md for operational details.
+See docs/scan-report.md, docs/detection-events.md, docs/dataset-passport.md, docs/policies-and-keys.md, docs/ci-integration.md and docs/limitations.md for operational details.

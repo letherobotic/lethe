@@ -57,7 +57,7 @@ def test_yunet_detector_uses_verified_model_and_counts_faces(
             self.input_size = size
 
         def detect(self, _frame: Any):
-            return 1, [[0] * 15, [0] * 15]
+            return 1, [[10, 20, 30, 40] + [0] * 10 + [0.91], [1, 2, 3, 4] + [0] * 10 + [0.75]]
 
     class FakeFaceDetectorYN:
         @staticmethod
@@ -74,6 +74,12 @@ def test_yunet_detector_uses_verified_model_and_counts_faces(
     detector = faces.YuNetFaceDetector(model_path)
     frame = type("Frame", (), {"shape": (120, 160, 3)})()
     assert detector.count_faces(frame) == 2
+    detections = detector.detect_faces(frame)
+    assert detections[0].x == 10.0
+    assert detections[0].y == 20.0
+    assert detections[0].width == 30.0
+    assert detections[0].height == 40.0
+    assert detections[0].confidence == pytest.approx(0.91)
     assert detector._detector.input_size == (160, 120)
 
 
