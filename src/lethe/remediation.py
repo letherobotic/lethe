@@ -12,6 +12,7 @@ from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
 from lethe.core.errors import LetheError
 from lethe.inventory import build_inventory, hash_file
 from lethe.inventory.digest import path_identifier
