@@ -17,8 +17,8 @@ from lethe.passport.models import DatasetPassport
 from lethe.policy import evaluate_policy, load_policy
 from lethe.remediation import create_remediation
 from lethe.scan import SamplingPolicy, ScanReport, render_html, render_markdown, run_scan
-from lethe.verification import verify_remediation
 from lethe.studio import build_studio
+from lethe.verification import verify_remediation
 from lethe.scan.assessment import render_assessment_html
 from lethe.scan.faces import YUNET_MODEL_SHA256, download_yunet_model
 
@@ -506,7 +506,7 @@ def remediate(
 @app.command("verify-remediation")
 def verify_remediation_command(
     dataset: Path,
-    output: Path = typer.Option(..., "--output", "-o", help="Remediation output directory."),
+    output: Path = typer.Option(..., "--output", "-o", help="Remediation output directory."),  # noqa: B008
 ) -> None:
     """Verify source inventory, remediation manifest and derivative artifacts."""
     try:
