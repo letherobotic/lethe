@@ -45,6 +45,82 @@ class FakeDetector:
         return self.faces
 
 
+def test_scan_emits_timestamped_face_and_sensitive_text_events(tmp_path: Path) -> None:
+    from lethe.scan.faces import FaceDetection
+    from lethe.scan.ocr import TextFrameResult, TextRegionDetection
+
+    class EventDetector(FakeDetector):
+        def detect_faces(self, _frame: Any) -> tuple[FaceDetection, ...]:
+            return (FaceDetection(12.0, 14.0, 24.0, 28.0, 0.93),)
+
+    class EventTextScanner:
+        name = "fake-ocr"
+        version = "1"
+        parameters: ClassVar[dict[str, str | int | float]] = {}
+
+        def scan_frame(self, _frame: Any, *, degraded: bool = False) -> TextFrameResult:
+            return TextFrameResult(
+                regions=1,
+                patterns={"email": 1},
+                detections=(
+                    TextRegionDetection(
+                        bounding_box=(30.0, 40.0, 50.0, 12.0),
+                        categories=("email",),
+                        confidence=0.97,
+                    ),
+                ),
+            )
+
+    root = make_folder(tmp_path / "events")
+    write_video(root / "private-recording.mp4")
+    report = run_scan(
+        root,
+        face_detector=EventDetector(1),
+        text="auto",
+        text_scanner=EventTextScanner(),
+        ocr_max_frames=1,
+    )
+
+    assert report.schema_version == "0.5.0"
+    assert len(report.events) >= 2
+    face_event = next(event for event in report.events if event.category == "face")
+    text_event = next(event for event in report.events if event.category == "sensitive_text")
+    assert face_event.bounding_box.x == 12.0
+    assert face_event.bounding_box.width == 24.0
+    assert face_event.confidence == pytest.approx(0.93)
+    assert face_event.timestamp_seconds is not None
+    assert face_event.frame_index >= 0
+    assert text_event.signals == ("email",)
+    assert text_event.bounding_box.height == 12.0
+    serialized = report.model_dump_json()
+    assert "private-recording.mp4" not in serialized
+    assert "example" not in serialized
+    assert report.events_truncated is False
+
+
+def test_detection_event_rejects_invalid_geometry_and_confidence() -> None:
+    from pydantic import ValidationError
+
+    from lethe.scan.models import DetectionBoundingBox, DetectionEvent
+
+    with pytest.raises(ValidationError):
+        DetectionBoundingBox(x=0, y=0, width=0, height=10)
+
+    with pytest.raises(ValidationError):
+        DetectionEvent(
+            event_id="event-1",
+            path_id="a" * 64,
+            category="face",
+            frame_index=0,
+            bounding_box={"x": 0, "y": 0, "width": 10, "height": 10},
+            frame_width=100,
+            frame_height=100,
+            confidence=1.2,
+            detector="test",
+            detector_version="1",
+        )
+
+
 def test_detections_are_reported_with_counts_only(tmp_path: Path) -> None:
     root = make_folder(tmp_path / "ds")
     write_video(root / "a.mp4")
