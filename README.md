@@ -229,10 +229,13 @@ python -m pip install -e ".[hub,s3,timestamp]"
 | `lethe inspect <dataset>` | Detect the dataset format and display metadata. |
 | `lethe inventory <dataset>` | Build a SHA-256 file inventory. |
 | `lethe scan <dataset>` | Run configured inspection and privacy checks. |
+| `lethe remediate <dataset> --report <report.json>` | Create source-preserving blurred sampled-frame derivatives. |
+| `lethe verify-remediation <dataset> --output <dir>` | Verify remediation manifest, source inventory and derivative hashes. |
+| `lethe studio <dataset> --report <report.json>` | Build an offline local review workspace. |
 | `lethe report <report.json>` | Render a Scan Report. |
 | `lethe assessment <report.json>` | Generate a recipient-specific assessment page. |
 | `lethe keygen` | Generate an Ed25519 key pair. |
-| `lethe passport create <dataset>` | Create a signed Dataset Passport. |
+| `lethe passport create <dataset>` | Create a signed Dataset Passport v2, optionally binding verified remediation evidence. |
 | `lethe verify <passport> <dataset>` | Verify the passport and dataset inventory. |
 | `lethe passport timestamp <passport>` | Obtain detached RFC 3161 timestamp evidence. |
 | `lethe hub download / verify` | Acquire and verify a pinned Hugging Face dataset revision. |
@@ -263,7 +266,7 @@ Lethe is being shaped into a trusted data layer for Physical AI — connecting d
 |---|---|
 | **Lethe Core** | Shared Python engine for dataset inspection, evidence and verification. |
 | **Lethe CLI** | Scriptable interface for engineers, researchers and automated pipelines. |
-| **Lethe Studio** | Local review workspace for exploring findings, inspecting video timelines and supervising dataset transformations. |
+| **Lethe Studio** | Offline local review workspace for exploring detection events and verified sampled-frame derivatives. |
 | **Lethe API** | Integration layer for robotics platforms, internal tools and data pipelines. |
 
 The product roadmap advances the workflow from detection and evidence toward supervised remediation, post-transformation verification and richer dataset passports.
