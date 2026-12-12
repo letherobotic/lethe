@@ -15,8 +15,8 @@ from lethe.inventory import build_inventory, hash_file
 from lethe.passport import create_passport, verify_passport
 from lethe.passport.models import DatasetPassport
 from lethe.policy import evaluate_policy, load_policy
-from lethe.scan import SamplingPolicy, ScanReport, render_html, render_markdown, run_scan
 from lethe.remediation import create_remediation
+from lethe.scan import SamplingPolicy, ScanReport, render_html, render_markdown, run_scan
 from lethe.scan.assessment import render_assessment_html
 from lethe.scan.faces import YUNET_MODEL_SHA256, download_yunet_model
 
@@ -482,8 +482,8 @@ def model_download(
 @app.command()
 def remediate(
     dataset: Path,
-    report_file: Path = typer.Option(..., "--report", "-r", help="Scan Report JSON containing spatial events."),
-    output: Path = typer.Option(Path("./lethe-remediated-frames"), "--output", "-o", help="New output directory outside the dataset."),
+    report_file: Path = typer.Option(..., "--report", "-r", help="Scan Report JSON containing spatial events."),  # noqa: B008
+    output: Path = typer.Option(Path("./lethe-remediated-frames"), "--output", "-o", help="New output directory outside the dataset."),  # noqa: B008
 ) -> None:
     """Create blurred sampled-frame derivatives without modifying source media."""
     try:
