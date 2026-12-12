@@ -27,6 +27,25 @@ ruff check .
 pytest --cov=lethe --cov-report=term-missing
 ~~~
 
+## Recommended repository rules
+
+An administrator should protect `main` in GitHub repository settings:
+
+1. Require pull requests before merging and require at least one independent approval when the project has multiple maintainers.
+2. Require these checks before merge:
+   - Python 3.11 · lint and tests
+   - Python 3.12 · lint and tests
+   - Python 3.11 · dependency vulnerability audit
+   - Python 3.12 · dependency vulnerability audit
+   - Build source and wheel distributions
+   - CodeQL analysis
+   - Gitleaks secret scanning
+3. Require conversation resolution and prevent force pushes and branch deletion.
+4. Do not allow privileged signing or deployment credentials in pull-request workflows.
+5. Revisit the required-check names whenever workflows are renamed.
+
+The connected GitHub integration used during this implementation does not expose the repository-administration permission needed to change branch protection. These rules therefore remain an administrator action and are not represented as already enabled.
+
 ## Dataset inspection in an organization's CI
 
 The repository CI intentionally uses synthetic fixtures and does not access private datasets, upload recordings, or require signing credentials.
