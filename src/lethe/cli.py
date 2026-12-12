@@ -111,6 +111,7 @@ def passport_create(
     claims: Path | None = typer.Option(None, "--claims", help="Optional JSON file with provenance and consent declarations."),  # noqa: B008
     password_file: Path | None = typer.Option(None, "--password-file", help="Read private-key passphrase from a protected file."),  # noqa: B008
     source_manifest: Path | None = typer.Option(None, "--source-manifest", help="Bind a detached Supabase source manifest into the signed passport."),  # noqa: B008
+    remediation_dir: Path | None = typer.Option(None, "--remediation-dir", help="Bind verified remediation output into Dataset Passport v2."),  # noqa: B008
 ) -> None:
     """Create a signed passport for a dataset."""
     try:
