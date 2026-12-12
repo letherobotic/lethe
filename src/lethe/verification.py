@@ -92,7 +92,10 @@ def verify_remediation(dataset: str | Path, output: str | Path) -> dict[str, Any
         image = cv2.imread(str(target), cv2.IMREAD_UNCHANGED)
         if image is None or image.shape[1] != artifact.get("frame_width") or image.shape[0] != artifact.get("frame_height"):
             return _failure("ARTIFACT_MISMATCH", "Derivative image dimensions do not match manifest.", artifact=relative)
-        for operation in artifact.get("operations", []):
+        operations = artifact.get("operations")
+        if not isinstance(operations, list) or not operations:
+            return _failure("MANIFEST_INVALID", "Artifact operations are missing or malformed.", artifact=relative)
+        for operation in operations:
             if not isinstance(operation, dict) or operation.get("operation") not in {"gaussian_blur_or_pixelation"}:
                 return _failure("MANIFEST_INVALID", "Unknown remediation operation.", artifact=relative)
             box = operation.get("box_xywh")
