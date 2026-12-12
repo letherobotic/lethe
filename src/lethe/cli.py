@@ -505,7 +505,7 @@ def remediate(
 @app.command("verify-remediation")
 def verify_remediation_command(
     dataset: Path,
-    output: Path = typer.Option(..., "--output", "-o", help="Remediation output directory."),
+    output: Path = typer.Option(..., "--output", "-o", help="Remediation output directory."),  # noqa: B008
 ) -> None:
     """Verify source inventory, remediation manifest and derivative artifacts."""
     try:
