@@ -9,7 +9,7 @@ The maintained repository workflow is `.github/workflows/ci.yml`. It runs on pus
 - Ruff linting via `ruff check .`.
 - The test suite with coverage reporting via `pytest --cov=lethe`.
 
-Separate security workflows run CodeQL analysis for Python and Gitleaks secret scanning on repository history. The CI job also runs `pip-audit` against the installed environment. Dependabot checks Python and GitHub Actions dependencies weekly.
+Separate security workflows run CodeQL analysis for Python and Gitleaks secret scanning on repository history. Dependabot checks Python and GitHub Actions dependencies weekly.
 
 The checks are read-only: pull-request workflows receive only the permissions they need and do not receive deployment or dataset-signing credentials. Security findings must be triaged before merging; dependency alerts should be resolved through reviewed updates rather than broad, unverified version-range changes.
 
@@ -18,9 +18,10 @@ The checks are read-only: pull-request workflows receive only the permissions th
 Install the project and its test dependencies:
 
 ~~~bash
-python -m pip install --upgrade pip
+python -m pip install --upgrade pip pip-audit
 python -m pip install -e ".[dev,demo]"
 python -m pip check
+pip-audit --strict --progress-spinner off
 ruff check .
 pytest --cov=lethe --cov-report=term-missing
 ~~~
