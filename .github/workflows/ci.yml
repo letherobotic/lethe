@@ -70,7 +70,9 @@ jobs:
           python -m pip install -e ".[dev,demo]"
 
       - name: Audit installed dependencies
-        run: pip-audit --strict --skip-editable --progress-spinner off --format json --output pip-audit.json
+        run: |
+          python -m pip freeze --exclude-editable > audit-requirements.txt
+          pip-audit --strict --progress-spinner off --requirement audit-requirements.txt --format json --output pip-audit.json
 
       - name: Upload dependency audit report
         if: always()
