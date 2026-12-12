@@ -7,6 +7,7 @@ its model is downloaded only by an explicit user command and checksum-verified.
 import hashlib
 import shutil
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Protocol
 from urllib.request import urlopen
@@ -65,10 +66,25 @@ def download_yunet_model(output_dir: Path | None = None) -> Path:
             temporary_path.unlink()
 
 
+@dataclass(frozen=True, slots=True)
+class FaceDetection:
+    """Face detection box in original-frame pixel coordinates."""
+
+    x: float
+    y: float
+    width: float
+    height: float
+    confidence: float | None = None
+
+
 class FaceDetector(Protocol):
     name: str
     version: str
     parameters: dict[str, str | int | float]
+
+    def detect_faces(self, frame: Any) -> tuple[FaceDetection, ...]:
+        """Return face boxes in the coordinate space of the supplied BGR frame."""
+        ...
 
     def count_faces(self, frame: Any) -> int:
         """Return the number of faces detected in a BGR frame (numpy array)."""
@@ -111,13 +127,13 @@ class HaarFaceDetector:
             "max_side_px": max_side,
         }
 
-    def count_faces(self, frame: Any) -> int:
+    def detect_faces(self, frame: Any) -> tuple[FaceDetection, ...]:
         cv2 = self._cv2
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         height, width = gray.shape[:2]
         longest = max(height, width)
-        if longest > self._max_side:
-            scale = self._max_side / longest
+        scale = self._max_side / longest if longest > self._max_side else 1.0
+        if scale != 1.0:
             gray = cv2.resize(gray, (round(width * scale), round(height * scale)))
         faces = self._classifier.detectMultiScale(
             gray,
@@ -125,7 +141,18 @@ class HaarFaceDetector:
             minNeighbors=self._min_neighbors,
             minSize=(self._min_size, self._min_size),
         )
-        return len(faces)
+        return tuple(
+            FaceDetection(
+                x=float(x) / scale,
+                y=float(y) / scale,
+                width=float(box_width) / scale,
+                height=float(box_height) / scale,
+            )
+            for x, y, box_width, box_height in faces
+        )
+
+    def count_faces(self, frame: Any) -> int:
+        return len(self.detect_faces(frame))
 
 
 class YuNetFaceDetector:
@@ -164,11 +191,25 @@ class YuNetFaceDetector:
             "model_sha256": model_digest,
         }
 
-    def count_faces(self, frame: Any) -> int:
+    def detect_faces(self, frame: Any) -> tuple[FaceDetection, ...]:
         height, width = frame.shape[:2]
         self._detector.setInputSize((width, height))
         _status, faces = self._detector.detect(frame)
-        return 0 if faces is None else len(faces)
+        if faces is None:
+            return ()
+        return tuple(
+            FaceDetection(
+                x=float(row[0]),
+                y=float(row[1]),
+                width=float(row[2]),
+                height=float(row[3]),
+                confidence=max(0.0, min(1.0, float(row[-1]))),
+            )
+            for row in faces
+        )
+
+    def count_faces(self, frame: Any) -> int:
+        return len(self.detect_faces(frame))
 
 
 def create_face_detector(
@@ -242,15 +283,43 @@ class RobustFaceDetector:
             return cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
         return None
 
-    def count_faces(self, frame: Any) -> int:
-        count = self._base.count_faces(frame)
-        if count:
-            return count
+    def _base_detections(self, frame: Any) -> tuple[FaceDetection, ...]:
+        method = getattr(self._base, "detect_faces", None)
+        if not callable(method):
+            return ()
+        return tuple(method(frame))
+
+    def _restore_coordinates(
+        self, name: str, detection: FaceDetection, original_shape: tuple[int, ...]
+    ) -> FaceDetection:
+        x, y, width, height = detection.x, detection.y, detection.width, detection.height
+        original_height, original_width = original_shape[:2]
+        if name == "upscale2x":
+            return FaceDetection(x / 2, y / 2, width / 2, height / 2, detection.confidence)
+        if name == "rot90":
+            return FaceDetection(
+                y, original_height - (x + width), height, width, detection.confidence
+            )
+        if name == "rot270":
+            return FaceDetection(
+                original_width - (y + height), x, height, width, detection.confidence
+            )
+        return detection
+
+    def detect_faces(self, frame: Any) -> tuple[FaceDetection, ...]:
+        detections = self._base_detections(frame)
+        if detections:
+            return detections
         for name in self.VARIANTS:
             variant = self._variant(name, frame)
             if variant is None:
                 continue
-            count = self._base.count_faces(variant)
-            if count:
-                return count
-        return 0
+            detections = self._base_detections(variant)
+            if detections:
+                return tuple(
+                    self._restore_coordinates(name, item, frame.shape) for item in detections
+                )
+        return ()
+
+    def count_faces(self, frame: Any) -> int:
+        return len(self.detect_faces(frame))
