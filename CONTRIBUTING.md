@@ -7,7 +7,7 @@ Lethe is local-first: dataset contents should stay on the contributor's machine 
 ## Start here
 
 1. Read the [README](README.md), [cross-platform installation guide](docs/installation.md), [limitations](docs/limitations.md), [scan report documentation](docs/scan-report.md), [dataset passport documentation](docs/dataset-passport.md), [policy and key guide](docs/policies-and-keys.md), and [CI integration guide](docs/ci-integration.md).
-2. Check [open issues](https://github.com/christopherdikesa/lethe/issues) and existing pull requests before starting substantial work.
+2. Check [open issues](https://github.com/letherobotic/lethe/issues) and existing pull requests before starting substantial work.
 3. For a large change or a new format, open an issue first so we can agree on scope and compatibility.
 4. Pick an issue labelled `good first issue` or `help wanted` if you are new.
 
@@ -16,7 +16,7 @@ Lethe is local-first: dataset contents should stay on the contributor's machine 
 Requirements: Python 3.11 or newer and Git.
 
 ```bash
-git clone https://github.com/christopherdikesa/lethe.git
+git clone https://github.com/letherobotic/lethe.git
 cd lethe
 python -m venv .venv
 # macOS / Linux
