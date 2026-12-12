@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from lethe.core.errors import LetheError
-from lethe.inventory import build_inventory, hash_file
+from lethe.inventory import build_inventory, hash_file, inventory_digest
 from lethe.inventory.digest import path_identifier
 from lethe.scan._deps import import_cv2
 from lethe.scan.models import ScanReport
@@ -22,6 +22,7 @@ from lethe.scan.models import ScanReport
 VIDEO_EXTENSIONS = frozenset({".mp4", ".m4v", ".mov", ".mkv", ".webm", ".avi"})
 BLUR_KERNEL = 51
 MANIFEST_NAME = "remediation-manifest.json"
+DIGEST_NAME = "remediation-manifest.sha256"
 
 class RemediationError(LetheError):
     """Raised when remediation cannot be performed safely."""
@@ -69,6 +70,8 @@ def create_remediation(dataset: str | Path, report: ScanReport, output: str | Pa
         raise RemediationError("The scan report contains no spatial detection events")
 
     entries = build_inventory(root, hash_files=True)
+    if inventory_digest(entries) != report.inventory_sha256:
+        raise RemediationError("The current dataset inventory does not match the Scan Report")
     path_by_id = {path_identifier(entry.path, report.path_salt): entry.path for entry in entries}
     grouped: dict[str, dict[int, list[Any]]] = defaultdict(lambda: defaultdict(list))
     for event in report.events:
@@ -155,7 +158,11 @@ def create_remediation(dataset: str | Path, report: ScanReport, output: str | Pa
         }
         manifest_path = destination / MANIFEST_NAME
         manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        manifest["manifest_sha256"] = hash_file(manifest_path)
+        manifest_digest = hash_file(manifest_path)
+        (destination / DIGEST_NAME).write_text(
+            f"{manifest_digest}  {MANIFEST_NAME}\n", encoding="ascii"
+        )
+        manifest["manifest_sha256"] = manifest_digest
         return manifest
     except Exception:
         shutil.rmtree(destination, ignore_errors=True)
