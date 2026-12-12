@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 cv2 = pytest.importorskip("cv2")
 np = pytest.importorskip("numpy")
-from lethe.inventory import hash_file
+from lethe.inventory import hash_file, inventory_digest, build_inventory
 from lethe.inventory.digest import path_identifier
 from lethe.remediation import RemediationError, create_remediation
 from lethe.scan.models import DetectionBoundingBox, DetectionEvent, ReportDataset, SamplingPolicy, ScanReport, ScanSummary, ScannerResult, VideoResult
@@ -16,7 +16,7 @@ def _report(source: Path, *, stable: bool = True, truncated: bool = False) -> Sc
         bounding_box=DetectionBoundingBox(x=10, y=10, width=30, height=30),
         frame_width=64, frame_height=48, detector="test", detector_version="1")
     return ScanReport(report_id="test-report", created_at="2026-01-01T00:00:00Z", lethe_version="0.5.0",
-        dataset=ReportDataset(format="video-folder", format_version="1"), inventory_sha256="b"*64,
+        dataset=ReportDataset(format="video-folder", format_version="1"), inventory_sha256=inventory_digest(build_inventory(source.parent)),
         path_salt=salt, dataset_stable=stable, file_count=1, sampling=SamplingPolicy(),
         scanners=(ScannerResult(name="test", version="1", status="completed"),),
         videos=(VideoResult(path_id=path_id, readable=True),), events=(event,), events_truncated=truncated,
