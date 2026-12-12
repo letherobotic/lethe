@@ -56,9 +56,9 @@ A signature proves that the corresponding private key signed the payload. It doe
 
 ## CI and deployment
 
-The repository CI workflow runs lint and tests. A separate dataset-gate workflow is documented in docs/ci-integration.md as a template for organizations to adapt. Lethe does not yet ship a maintained composite GitHub Action.
+The maintained repository CI workflow runs lint, dependency checks and tests on Python 3.11 and 3.12. CodeQL analyzes Python changes, and Dependabot checks Python and GitHub Actions dependencies weekly. Organization-specific dataset gates remain a consumer-side workflow; see docs/ci-integration.md. Lethe does not yet ship a maintained composite GitHub Action.
 
-The current key loader reads an encrypted PEM into process memory. It is not an HSM/KMS integration. RFC 3161 trusted timestamping is not implemented; created_at uses the local system clock. Hugging Face Hub, versioned S3 and versioned Supabase Storage acquisition are optional adapters. Supabase Storage versioning is Public Alpha; its S3-compatible endpoint does not yet support version-targeted reads, so Lethe uses the native Storage API.
+The current key loader reads an encrypted PEM into process memory. It is not an HSM/KMS integration. The optional RFC 3161 command creates detached timestamp evidence over exact passport bytes; the passport created_at field itself still uses the local system clock. Hugging Face Hub, versioned S3 and versioned Supabase Storage acquisition are optional adapters. Supabase Storage versioning is Public Alpha; its S3-compatible endpoint does not yet support version-targeted reads, so Lethe uses the native Storage API.
 
 ## Stability and reproducibility
 
