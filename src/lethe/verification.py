@@ -4,7 +4,6 @@ import hashlib
 import json
 from pathlib import Path
 from typing import Any
-from pydantic import ValidationError
 from lethe.inventory import build_inventory, hash_file, inventory_digest
 from lethe.scan._deps import import_cv2
 
@@ -78,8 +77,11 @@ def verify_remediation(dataset: str | Path, output: str | Path) -> dict[str, Any
         if candidate.is_absolute() or ".." in candidate.parts or relative in listed_paths:
             return _failure("MANIFEST_INVALID", "Artifact path is unsafe or duplicated.")
         listed_paths.add(relative)
-        target = (destination / candidate).resolve()
-        if destination not in target.parents or not target.is_file() or target.is_symlink():
+        target_unresolved = destination / candidate
+        if target_unresolved.is_symlink():
+            return _failure("ARTIFACT_MISMATCH", "A derivative artifact is a symlink.", artifact=relative)
+        target = target_unresolved.resolve()
+        if destination not in target.parents or not target.is_file():
             return _failure("ARTIFACT_MISMATCH", "A derivative artifact is missing or unsafe.", artifact=relative)
         if artifact.get("source_id") not in source_by_id or source_by_id[artifact["source_id"]] != artifact.get("source_sha256"):
             return _failure("SOURCE_MISMATCH", "Artifact source binding does not match the dataset.", artifact=relative)
