@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+
 cv2 = pytest.importorskip("cv2")
 np = pytest.importorskip("numpy")
 from lethe.inventory import build_inventory, inventory_digest
