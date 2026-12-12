@@ -21,7 +21,8 @@ Install the project and its test dependencies:
 python -m pip install --upgrade pip pip-audit
 python -m pip install -e ".[dev,demo]"
 python -m pip check
-pip-audit --strict --skip-editable --progress-spinner off
+python -m pip freeze --exclude-editable > audit-requirements.txt
+pip-audit --strict --progress-spinner off --requirement audit-requirements.txt
 ruff check .
 pytest --cov=lethe --cov-report=term-missing
 ~~~
