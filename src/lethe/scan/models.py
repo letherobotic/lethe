@@ -48,7 +48,7 @@ DEFAULT_LIMITATIONS: tuple[str, ...] = (
     (
         "OCR (when enabled) reads sampled frames only, on a bounded subset per video, and can "
         "miss small, blurred, stylised or partially hidden text. Recognised text is never stored; "
-        "only region counts and pattern counts are reported."
+        "region counts, pattern labels and frame-local boxes are reported; recognized text is discarded."
     ),
     (
         "Licence plates are flagged only as plate-like strings found by OCR; there is no "
