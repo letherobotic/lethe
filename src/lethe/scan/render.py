@@ -104,5 +104,38 @@ def render_markdown(report: ScanReport) -> str:
                 )
     else:
         lines.append("_No tabular files inspected._")
+    lines += ["", "## Detection events", ""]
+    if report.events:
+        lines += [
+            "| Event | Category | File ID | Timestamp | Frame | Bounding box (x, y, w, h) | "
+            "Signals | Confidence | Detector |",
+            "| --- | --- | --- | ---: | ---: | --- | --- | ---: | --- |",
+        ]
+        for event in report.events[:200]:
+            box = event.bounding_box
+            timestamp = (
+                f"{event.timestamp_seconds:.3f}s"
+                if event.timestamp_seconds is not None
+                else "unknown"
+            )
+            confidence = (
+                f"{event.confidence:.3f}" if event.confidence is not None else "not provided"
+            )
+            signals = ", ".join(event.signals) or "-"
+            lines.append(
+                f"| {event.event_id[:8]} | {event.category} | {event.path_id[:12]} | "
+                f"{timestamp} | {event.frame_index} | "
+                f"({box.x:.1f}, {box.y:.1f}, {box.width:.1f}, {box.height:.1f}) | "
+                f"{signals} | {confidence} | {event.detector}@{event.detector_version} |"
+            )
+        if len(report.events) > 200:
+            lines.append(
+                f"\n_Only the first 200 of {len(report.events)} events are shown here; "
+                "the complete bounded event list is available in the JSON report._"
+            )
+    else:
+        lines.append("_No spatial detection events were recorded._")
+    if report.events_truncated:
+        lines.append("\n**Event list truncated:** the configured resource bound was reached.")
     lines += ["", "## Limitations", ""] + [f"- {item}" for item in report.limitations] + [""]
     return "\n".join(lines)
