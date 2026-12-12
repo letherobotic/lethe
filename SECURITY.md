@@ -2,30 +2,38 @@
 
 ## Supported versions
 
-Security fixes are currently developed against the latest version on the `main` branch. Until a formal release-support policy is published, do not assume older releases receive security updates.
+Security fixes are developed against the latest code on the `main` branch. Users should upgrade to the latest reviewed release when one is available.
 
 ## Reporting a vulnerability
 
-Please do not report exploitable vulnerabilities in public GitHub issues, discussions, or pull requests.
+Please do not disclose suspected vulnerabilities in public issues, discussions or pull requests.
 
-Use GitHub's **Report a vulnerability** option in the repository's Security tab if it is available. If private vulnerability reporting is not enabled, contact a repository maintainer privately through their GitHub profile and ask for a secure reporting channel.
+Use GitHub's **Report a vulnerability** feature in the repository's Security tab to contact the maintainers privately. Include:
 
-Include, where possible:
 - A concise description and potential impact.
-- Affected version, commit, operating system, and Python version.
-- Reproduction steps or a proof of concept that does not expose real personal data.
+- Affected versions, files or components.
+- Reproduction steps or a minimal proof of concept that does not expose real personal data, credentials or private datasets.
 - Any suggested mitigation.
 
-Please allow maintainers reasonable time to investigate and coordinate a fix before public disclosure. Do not include real datasets, personal recordings, credentials, private keys, or unredacted scan outputs in a report.
+If private vulnerability reporting is unavailable, contact the maintainers privately through their GitHub profile and request a secure reporting channel. Do not send credentials, private keys, personal recordings or private datasets.
+
+## Response and disclosure
+
+The maintainers will acknowledge reports as soon as reasonably possible, assess severity and coordinate a fix and disclosure timeline with the reporter. Please allow time for investigation and remediation before publishing technical details.
+
+No fixed response-time or remediation-time guarantee is made.
+
+## Scope and safe testing
+
+- Test only repositories, datasets and systems you own or are explicitly authorized to assess.
+- Avoid destructive testing, service disruption and access to data belonging to others.
+- Use synthetic or redacted data in reproduction steps.
+- Do not publish an exploit before maintainers have had a reasonable opportunity to investigate.
 
 ## Security-sensitive areas
 
-Please pay particular attention to:
-- Dataset path handling and symlink behavior.
-- Archive and media parsing.
-- Cryptographic key generation, storage, and signature verification.
-- Passport parsing and canonicalization.
-- Privacy scan reports and accidental disclosure of raw paths or values.
-- Dependency and model downloads, including integrity verification.
+Please pay particular attention to dataset path handling and symlinks, archive and media parsing, cryptographic key handling, Passport parsing and canonicalization, accidental disclosure in reports, and dependency/model downloads.
 
-Lethe is a security and evidence tool, but its output is bounded by the formats, detectors, sampling strategy, and declarations actually inspected. A valid passport is not a guarantee that a dataset is safe, lawful, private, or consented.
+## Secret handling
+
+If a credential is exposed, revoke or rotate it immediately. Removing it from the latest commit is not sufficient: exposed credentials must be treated as compromised, and affected Git history and downstream copies should be assessed.

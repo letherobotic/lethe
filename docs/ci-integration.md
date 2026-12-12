@@ -5,22 +5,46 @@
 The maintained repository workflow is `.github/workflows/ci.yml`. It runs on pushes to `main`, pull requests and manual dispatch. The matrix currently checks Python 3.11 and 3.12 and runs:
 
 - Dependency consistency via `python -m pip check`.
+- Known-vulnerability audit of installed Python dependencies via `pip-audit`.
 - Ruff linting via `ruff check .`.
 - The test suite with coverage reporting via `pytest --cov=lethe`.
 
-A separate CodeQL workflow analyzes Python changes. Dependabot checks Python and GitHub Actions dependencies weekly.
+Separate security workflows run CodeQL analysis for Python and Gitleaks secret scanning on repository history. Dependabot checks Python and GitHub Actions dependencies weekly.
+
+The checks are read-only: pull-request workflows receive only the permissions they need and do not receive deployment or dataset-signing credentials. Security findings must be triaged before merging; dependency alerts should be resolved through reviewed updates rather than broad, unverified version-range changes.
 
 ## Run the same checks locally
 
 Install the project and its test dependencies:
 
 ~~~bash
-python -m pip install --upgrade pip
+python -m pip install --upgrade pip pip-audit
 python -m pip install -e ".[dev,demo]"
 python -m pip check
+python -m pip freeze --exclude-editable > audit-requirements.txt
+pip-audit --strict --progress-spinner off --requirement audit-requirements.txt
 ruff check .
 pytest --cov=lethe --cov-report=term-missing
 ~~~
+
+## Recommended repository rules
+
+An administrator should protect `main` in GitHub repository settings:
+
+1. Require pull requests before merging and require at least one independent approval when the project has multiple maintainers.
+2. Require these checks before merge:
+   - Python 3.11 · lint and tests
+   - Python 3.12 · lint and tests
+   - Python 3.11 · dependency vulnerability audit
+   - Python 3.12 · dependency vulnerability audit
+   - Build source and wheel distributions
+   - CodeQL analysis
+   - Gitleaks secret scanning
+3. Require conversation resolution and prevent force pushes and branch deletion.
+4. Do not allow privileged signing or deployment credentials in pull-request workflows.
+5. Revisit the required-check names whenever workflows are renamed.
+
+The connected GitHub integration used during this implementation does not expose the repository-administration permission needed to change branch protection. These rules therefore remain an administrator action and are not represented as already enabled.
 
 ## Dataset inspection in an organization's CI
 
