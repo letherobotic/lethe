@@ -25,7 +25,7 @@ If Python is older than 3.11, install a supported version before continuing.
 ## 2. Get the source
 
 ~~~bash
-git clone https://github.com/christopherdikesa/lethe.git
+git clone https://github.com/letherobotic/lethe.git
 cd lethe
 ~~~
 
