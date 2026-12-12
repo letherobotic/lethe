@@ -58,9 +58,19 @@ def find_patterns(text: str) -> dict[str, int]:
 
 
 @dataclass(frozen=True, slots=True)
+class TextRegionDetection:
+    """Sensitive-text region metadata; recognized text itself is deliberately excluded."""
+
+    bounding_box: tuple[float, float, float, float]
+    categories: tuple[str, ...]
+    confidence: float
+
+
+@dataclass(frozen=True, slots=True)
 class TextFrameResult:
     regions: int = 0
     patterns: dict[str, int] = field(default_factory=dict)
+    detections: tuple[TextRegionDetection, ...] = ()
 
 
 class TextScanner:
@@ -91,16 +101,32 @@ class TextScanner:
             "variants": ",".join(self.VARIANTS),
         }
 
-    def _recognise(self, image: Any) -> tuple[list[tuple[str, float]], int]:
-        """Return (confident readings, number of text regions the engine found at all)."""
+    def _recognise(
+        self, image: Any
+    ) -> tuple[list[tuple[str, float, tuple[float, float, float, float] | None]], int]:
+        """Return confident readings with optional boxes; raw text stays in process memory."""
         result = self._engine(image)
         texts = getattr(result, "txts", None)
         scores = getattr(result, "scores", None)
+        boxes = getattr(result, "boxes", None)
         if not texts:
             return [], 0
-        confident = [
-            (t, float(s)) for t, s in zip(texts, scores or (), strict=False) if s >= MIN_CONFIDENCE
-        ]
+        confident = []
+        for index, (text, score) in enumerate(zip(texts, scores or (), strict=False)):
+            score_value = float(score)
+            if score_value < MIN_CONFIDENCE:
+                continue
+            box = None
+            if boxes is not None and index < len(boxes):
+                points = boxes[index]
+                try:
+                    xs = [float(point[0]) for point in points]
+                    ys = [float(point[1]) for point in points]
+                    if xs and ys:
+                        box = (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+                except (TypeError, ValueError, IndexError):
+                    box = None
+            confident.append((str(text), score_value, box))
         return confident, len(texts)
 
     def _variant(self, name: str, frame: Any) -> Any | None:
@@ -134,14 +160,14 @@ class TextScanner:
         (c) nothing was found and the frame was flagged as degraded. The best reading (largest
         summed confidence) wins, which also selects the mirrored variant for reflections.
         """
-        best: list[tuple[str, float]] = []
+        best: list[tuple[str, float, tuple[float, float, float, float] | None]] = []
         best_score = 0.0
         for position, name in enumerate(self.VARIANTS):
             variant = self._variant(name, frame)
             if variant is None:
                 continue
             reading, raw_regions = self._recognise(variant)
-            score = sum(s for _t, s in reading)
+            score = sum(confidence for _text, confidence, _box in reading)
             if score > best_score:
                 best, best_score = reading, score
             if position == 0:
@@ -155,5 +181,20 @@ class TextScanner:
                 break
         if not best:
             return TextFrameResult()
-        joined = "\n".join(t for t, _s in best)
-        return TextFrameResult(regions=len(best), patterns=find_patterns(joined))
+        joined = "\n".join(text for text, _confidence, _box in best)
+        detections = []
+        for text, confidence, box in best:
+            categories = tuple(sorted(find_patterns(text)))
+            if box is not None and categories:
+                detections.append(
+                    TextRegionDetection(
+                        bounding_box=box,
+                        categories=categories,
+                        confidence=confidence,
+                    )
+                )
+        return TextFrameResult(
+            regions=len(best),
+            patterns=find_patterns(joined),
+            detections=tuple(detections),
+        )
