@@ -1,13 +1,26 @@
 from __future__ import annotations
+
 import json
 from pathlib import Path
+
 import pytest
+
 cv2 = pytest.importorskip("cv2")
 np = pytest.importorskip("numpy")
+
 from lethe.inventory import hash_file, inventory_digest, build_inventory
 from lethe.inventory.digest import path_identifier
 from lethe.remediation import RemediationError, create_remediation
-from lethe.scan.models import DetectionBoundingBox, DetectionEvent, ReportDataset, SamplingPolicy, ScanReport, ScanSummary, ScannerResult, VideoResult
+from lethe.scan.models import (
+    DetectionBoundingBox,
+    DetectionEvent,
+    ReportDataset,
+    SamplingPolicy,
+    ScanReport,
+    ScanSummary,
+    ScannerResult,
+    VideoResult,
+)
 
 def _report(source: Path, *, stable: bool = True, truncated: bool = False) -> ScanReport:
     salt = "a" * 32
