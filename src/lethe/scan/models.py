@@ -35,7 +35,7 @@ DEFAULT_LIMITATIONS: tuple[str, ...] = (
         "no guarantee, and counts from variants are lower bounds."
     ),
     (
-        "Frame quality (low light, low contrast, blur, glare) is measured per sampled frame; a "
+        "Frame quality (low light, low contrast, blur, glare) is measured per inspected frame; a "
         "video with mostly degraded frames is marked quality-limited and its negative results "
         "are not reliable. Reflections of people in mirrors or glass are not detected as such."
     ),
