@@ -202,7 +202,9 @@ def scan(
     html_output: Path | None = typer.Option(None, "--html", help="Also write a self-contained HTML report."),  # noqa: B008
     robust: bool = typer.Option(True, "--robust/--no-robust", help="Retry face detection on enhanced/rotated frames (low light, blur, small faces, sideways cameras)."),
     ocr: Literal["auto", "on", "off"] = typer.Option("auto", "--ocr", help="OCR for on-screen/in-scene text: auto runs it when the [ocr] extra is installed."),
-    ocr_max_frames: int = typer.Option(8, "--ocr-max-frames", help="Maximum frames per video to OCR."),
+    ocr_max_frames: int = typer.Option(
+        8, "--ocr-max-frames", help="Maximum OCR frames per video; ignored with --all-frames."
+    ),
     all_frames: bool = typer.Option(
         False, "--all-frames", help="Decode and inspect every reported frame; requires a reliable frame count."
     ),
