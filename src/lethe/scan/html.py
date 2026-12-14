@@ -136,7 +136,7 @@ color:var(--fg);cursor:pointer}#verify-result{margin-top:8px;font-weight:600}
 _VERDICTS = {
     "findings_detected": (
         "v-findings",
-        "Findings detected in the inspected sample — review before sharing.",
+        "Findings detected in inspected frames — review before sharing.",
     ),
     "incomplete": (
         "v-incomplete",
@@ -147,7 +147,7 @@ _VERDICTS = {
     ),
     "no_detections_in_sample": (
         "v-none",
-        "No detections in the sampled frames. This is not a clean bill of health.",
+        "No detections in inspected frames. This is not a clean bill of health.",
     ),
     "no_media_found": ("v-nomedia", "No video files were found; nothing was inspected."),
 }
@@ -254,11 +254,12 @@ def render_html(
             quality,
             audio,
             _e(", ".join(v.sensitive_metadata_keys) or "-"),
+            _e(v.scan_error or "-"),
         ])
     videos_html = (
         _table(
             ["Video", "Samples", "Faces (frames)", "Text (frames)", "Text patterns",
-             "Frame quality", "Audio", "Sensitive tags"],
+             "Frame quality", "Audio", "Sensitive tags", "Scan note"],
             video_rows,
         )
         if video_rows
