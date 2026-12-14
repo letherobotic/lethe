@@ -367,7 +367,9 @@ def test_all_frames_scans_every_decodable_frame_with_each_enabled_scanner(
     ocr_scanner = CountingTextScanner()
     report = run_scan(
         root,
-        policy=SamplingPolicy(all_frames=True, max_frames_per_video=1),
+        policy=SamplingPolicy(
+            all_frames=True, min_frames_per_video=1, max_frames_per_video=1
+        ),
         face_detector=FakeDetector(0),
         text="on",
         text_scanner=ocr_scanner,
