@@ -1,4 +1,4 @@
-# Dataset Passport v0.4.0
+# Dataset Passport v2 (schema 1.0.0)
 
 ## Purpose
 
@@ -19,7 +19,7 @@ verifier.
 
 ## Payload
 
-- schema_version: 0.4.0 for new passports; 0.3.0 passports remain readable.
+- schema_version: 1.0.0 for newly created passports; 0.4.0 and 0.3.0 passports remain readable.
 - passport_id, created_at, lethe_version.
 - dataset: format and selected metadata.
 - inventory_algorithm and inventory_sha256.

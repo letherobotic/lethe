@@ -24,7 +24,7 @@ from lethe.verification import verify_remediation
 
 app = typer.Typer(
     name="lethe",
-    help="Inspect privacy, provenance, and consent evidence for Physical AI datasets.",
+    help="Inspect Physical AI datasets and record privacy, provenance, and integrity evidence.",
     no_args_is_help=True,
 )
 passport_app = typer.Typer(help="Create and manage signed Dataset Passports.")
