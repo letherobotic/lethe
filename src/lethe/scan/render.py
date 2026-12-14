@@ -13,6 +13,9 @@ _HEADLINES = {
 def render_markdown(report: ScanReport) -> str:
     s = report.summary
     coverage = "unknown" if s.sampled_frame_coverage is None else f"{s.sampled_frame_coverage:.2%}"
+    face_coverage = "not run" if s.face_frame_coverage is None else f"{s.face_frame_coverage:.2%}"
+    quality_coverage = "unknown" if s.quality_frame_coverage is None else f"{s.quality_frame_coverage:.2%}"
+    text_coverage = "not run" if s.text_frame_coverage is None else f"{s.text_frame_coverage:.2%}"
     lines = [
         "# Lethe scan report",
         "",
@@ -23,10 +26,18 @@ def render_markdown(report: ScanReport) -> str:
         f"- Dataset stable during scan: {'yes' if report.dataset_stable else 'NO'}",
         f"- Report ID: {report.report_id} — created {report.created_at} with Lethe {report.lethe_version}",
         (
-            f"- Sampling target interval: {report.sampling.interval_seconds}s; "
-            f"{report.sampling.min_frames_per_video}–{report.sampling.max_frames_per_video} "
-            f"frames per video (actual coverage: {coverage})"
-        ),
+            (
+                "- Frame processing: every reported frame (exhaustive mode)"
+                if report.sampling.all_frames
+                else (
+                    f"- Sampling target interval: {report.sampling.interval_seconds}s; "
+                    f"{report.sampling.min_frames_per_video}–{report.sampling.max_frames_per_video} "
+                    f"frames per video (actual coverage: {coverage})"
+                )
+            ),
+            f"- Face scanner frame coverage: {face_coverage}",
+            f"- Frame-quality coverage: {quality_coverage}",
+            f"- OCR frame coverage: {text_coverage}",
         "",
         "## Summary",
         "",
@@ -56,7 +67,7 @@ def render_markdown(report: ScanReport) -> str:
     if report.videos:
         lines += [
             (
-                "| Video ID | Sampling | Faces | Frames with faces | Text | Text patterns "
+                "| Video ID | Sampling | Faces | Frames with faces / face frames examined | Text | Text patterns "
                 "| Quality | Audio | Sensitive tags |"
             ),
             "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -79,7 +90,7 @@ def render_markdown(report: ScanReport) -> str:
             )
             lines.append(
                 f"| {video.path_id[:12]} | {sampling} | {video.face_outcome} | "
-                f"{video.frames_with_faces}/{len(video.sampled_frame_indices)} | "
+                f"{video.frames_with_faces}/{video.face_frames_examined} | "
                 f"{video.text_outcome} {video.frames_with_text}/{video.text_frames_examined} | "
                 f"{patterns} | {quality} | {audio} | {tags} |"
             )
