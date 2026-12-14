@@ -25,8 +25,8 @@ OPTIONAL_SCANNERS = frozenset({"ocr-text"})
 
 DEFAULT_LIMITATIONS: tuple[str, ...] = (
     (
-        "Face detection runs on sampled frames only; no detection in the sample does not prove "
-        "that a video contains no faces."
+        "Face detection runs on selected frames; --all-frames can inspect every reported frame, "
+        "but no detection does not prove that a video contains no faces."
     ),
     (
         "Face detection can miss small, profile, occluded, masked or motion-blurred faces; "
@@ -35,7 +35,7 @@ DEFAULT_LIMITATIONS: tuple[str, ...] = (
         "no guarantee, and counts from variants are lower bounds."
     ),
     (
-        "Frame quality (low light, low contrast, blur, glare) is measured per sampled frame; a "
+        "Frame quality (low light, low contrast, blur, glare) is measured per inspected frame; a "
         "video with mostly degraded frames is marked quality-limited and its negative results "
         "are not reliable. Reflections of people in mirrors or glass are not detected as such."
     ),
@@ -46,7 +46,8 @@ DEFAULT_LIMITATIONS: tuple[str, ...] = (
     "Motion and robot-control columns are flagged for review, not classified as personal data by themselves.",
     "Parquet values are streamed in bounded batches; reports contain aggregate counts and column names, never cell values.",
     (
-        "OCR (when enabled) reads sampled frames only, on a bounded subset per video, and can "
+        "OCR (when enabled) reads selected frames; default mode uses a bounded subset per video, "
+        "while --all-frames processes every reported frame. OCR can "
         "miss small, blurred, stylised or partially hidden text. Recognised text is never stored; "
         "region counts, pattern labels and frame-local boxes are reported; recognized text is discarded."
     ),
@@ -63,6 +64,7 @@ class SamplingPolicy(StrictModel):
     interval_seconds: float = Field(default=2.0, gt=0)
     min_frames_per_video: int = Field(default=3, ge=1)
     max_frames_per_video: int = Field(default=30, ge=1)
+    all_frames: bool = False
 
     @model_validator(mode="after")
     def validate_frame_bounds(self) -> "SamplingPolicy":
@@ -84,6 +86,9 @@ class VideoResult(StrictModel):
     readable: bool
     sampling_complete: bool = False
     planned_sample_count: int = Field(default=0, ge=0)
+    face_frames_examined: int = Field(default=0, ge=0)
+    quality_frames_examined: int = Field(default=0, ge=0)
+    scan_error: str | None = None
     width: int | None = None
     height: int | None = None
     fps: float | None = None
@@ -118,6 +123,9 @@ class ScanSummary(StrictModel):
     videos_with_audio: int = Field(ge=0)
     videos_with_sensitive_metadata: int = Field(ge=0)
     sampled_frame_coverage: float | None = Field(default=None, ge=0, le=1)
+    face_frame_coverage: float | None = Field(default=None, ge=0, le=1)
+    quality_frame_coverage: float | None = Field(default=None, ge=0, le=1)
+    text_frame_coverage: float | None = Field(default=None, ge=0, le=1)
     videos_with_text: int = Field(default=0, ge=0)
     videos_with_sensitive_text: int = Field(default=0, ge=0)
     videos_quality_limited: int = Field(default=0, ge=0)
@@ -174,7 +182,7 @@ class DetectionEvent(StrictModel):
 
 
 class ScanReport(StrictModel):
-    schema_version: Literal["0.2.0", "0.3.0", "0.4.0", "0.5.0"] = "0.5.0"
+    schema_version: Literal["0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0"] = "0.6.0"
     report_id: str
     created_at: str
     lethe_version: str
@@ -216,9 +224,19 @@ def summarize(
         and not quality_limited
     )
 
-    sampled = sum(len(v.sampled_frame_indices) for v in readable if v.frame_count)
-    total = sum(v.frame_count for v in readable if v.frame_count)
+    sampled = sum(len(v.sampled_frame_indices) for v in videos if v.frame_count)
+    total = sum(v.frame_count for v in videos if v.frame_count)
     coverage = round(min(1.0, sampled / total), 6) if total else None
+
+    def scanner_coverage(name: str, examined: int) -> float | None:
+        status = next((item.status for item in scanners if item.name == name), "not_run")
+        if status not in ("completed", "partial", "failed") or not total:
+            return None
+        return round(min(1.0, examined / total), 6)
+
+    face_examined = sum(v.face_frames_examined for v in videos)
+    quality_examined = sum(v.quality_frames_examined for v in videos)
+    text_examined = sum(v.text_frames_examined for v in videos)
 
     if not videos:
         overall: Overall = "no_media_found"
@@ -237,6 +255,9 @@ def summarize(
         videos_with_audio=with_audio,
         videos_with_sensitive_metadata=with_meta,
         sampled_frame_coverage=coverage,
+        face_frame_coverage=scanner_coverage("face-detection", face_examined),
+        quality_frame_coverage=scanner_coverage("frame-quality", quality_examined),
+        text_frame_coverage=scanner_coverage("ocr-text", text_examined),
         videos_with_text=with_text,
         videos_with_sensitive_text=with_sensitive_text,
         videos_quality_limited=quality_limited,

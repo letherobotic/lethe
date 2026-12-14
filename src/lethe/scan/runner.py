@@ -78,8 +78,21 @@ def _scan_frames(
         height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
         known_count = count if count > 0 else None
         known_fps = fps if fps > 0 else None
-        wanted = sample_indices(known_count, known_fps, policy)
-        wanted_set = set(wanted)
+        if policy.all_frames:
+            if known_count is None or known_count <= 0:
+                return {
+                    "readable": False,
+                    "sampling_complete": False,
+                    "planned_sample_count": 0,
+                    "scan_error": "Exhaustive scanning requires a reliable reported frame count.",
+                }
+            wanted = range(known_count)
+            wanted_set = None
+        else:
+            wanted = sample_indices(known_count, known_fps, policy)
+            wanted_set = set(wanted)
+        if not wanted:
+            return {"readable": False, "sampling_complete": False, "planned_sample_count": 0}
         last = wanted[-1]
         sampled: list[int] = []
         face_counts: list[int] = []
@@ -90,7 +103,7 @@ def _scan_frames(
         face_error: str | None = None
         active_text = text_scanner
         text_error: str | None = None
-        ocr_indices = _pick_evenly(wanted, ocr_max_frames)
+        ocr_indices = None if policy.all_frames else _pick_evenly(list(wanted), ocr_max_frames)
         quality = {"low_light": 0, "low_contrast": 0, "blurry": 0, "glare": 0, "degraded": 0}
         text_frames_examined = 0
         text_regions: list[int] = []
@@ -99,7 +112,7 @@ def _scan_frames(
         while index <= last:
             if not capture.grab():
                 break
-            if index in wanted_set:
+            if wanted_set is None or index in wanted_set:
                 ok, frame = capture.retrieve()
                 if ok:
                     sampled.append(index)
@@ -109,7 +122,7 @@ def _scan_frames(
                     quality["blurry"] += frame_quality.blurry
                     quality["glare"] += frame_quality.glare
                     quality["degraded"] += frame_quality.degraded
-                    if active_text is not None and index in ocr_indices:
+                    if active_text is not None and (ocr_indices is None or index in ocr_indices):
                         try:
                             found = active_text.scan_frame(frame, degraded=frame_quality.degraded)
                             text_frames_examined += 1
@@ -164,17 +177,42 @@ def _scan_frames(
             index += 1
 
         readable = bool(sampled)
-        sampling_complete = readable and len(sampled) == len(wanted)
+        extra_frame_detected = False
+        if policy.all_frames and len(sampled) == len(wanted):
+            # Detect containers whose reported frame count understates the decodable stream.
+            extra_frame_detected = bool(capture.grab())
+        sampling_complete = (
+            readable and len(sampled) == len(wanted) and not extra_frame_detected
+        )
         if not readable:
             return {
                 "readable": False,
                 "sampling_complete": False,
                 "planned_sample_count": len(wanted),
+                "width": width or None,
+                "height": height or None,
+                "fps": known_fps,
+                "frame_count": known_count,
+                "scan_error": "No planned frames could be decoded.",
             }
         return {
             "readable": True,
             "sampling_complete": sampling_complete,
             "planned_sample_count": len(wanted),
+            "extra_frame_detected": extra_frame_detected,
+            "scan_error": (
+                "Container reports fewer frames than were decodable."
+                if extra_frame_detected
+                else (
+                    (
+                        "Decoder stopped before all reported frames were retrieved."
+                        if policy.all_frames
+                        else "Decoder stopped before all planned sample frames were retrieved."
+                    )
+                    if not sampling_complete
+                    else None
+                )
+            ),
             "width": width or None,
             "height": height or None,
             "fps": known_fps,
@@ -269,7 +307,10 @@ def run_scan(
                 name="ocr-text",
                 version=f"{active_text.name}@{active_text.version}",
                 status="completed",
-                parameters={**active_text.parameters, "max_frames_per_video": ocr_max_frames},
+                parameters={
+                    **active_text.parameters,
+                    "max_frames_per_video": "all" if policy.all_frames else ocr_max_frames,
+                },
             )
         except MediaDependencyError as exc:
             if text == "on":
@@ -480,6 +521,9 @@ def run_scan(
                 readable=readable,
                 sampling_complete=sampling_complete,
                 planned_sample_count=frames.get("planned_sample_count", 0),
+                face_frames_examined=len(counts),
+                quality_frames_examined=sampled_total,
+                scan_error=frames.get("scan_error"),
                 width=frames.get("width"),
                 height=frames.get("height"),
                 fps=frames.get("fps"),

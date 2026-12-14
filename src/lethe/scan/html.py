@@ -136,7 +136,7 @@ color:var(--fg);cursor:pointer}#verify-result{margin-top:8px;font-weight:600}
 _VERDICTS = {
     "findings_detected": (
         "v-findings",
-        "Findings detected in the inspected sample — review before sharing.",
+        "Findings detected in inspected frames — review before sharing.",
     ),
     "incomplete": (
         "v-incomplete",
@@ -147,7 +147,7 @@ _VERDICTS = {
     ),
     "no_detections_in_sample": (
         "v-none",
-        "No detections in the sampled frames. This is not a clean bill of health.",
+        "No detections in inspected frames. This is not a clean bill of health.",
     ),
     "no_media_found": ("v-nomedia", "No video files were found; nothing was inspected."),
 }
@@ -181,6 +181,9 @@ def render_html(
     s = report.summary
     css_class, headline = _VERDICTS[s.overall]
     coverage = "unknown" if s.sampled_frame_coverage is None else f"{s.sampled_frame_coverage:.2%}"
+    face_coverage = "not run" if s.face_frame_coverage is None else f"{s.face_frame_coverage:.2%}"
+    quality_coverage = "unknown" if s.quality_frame_coverage is None else f"{s.quality_frame_coverage:.2%}"
+    text_coverage = "not run" if s.text_frame_coverage is None else f"{s.text_frame_coverage:.2%}"
     tabular_findings = sum(len(item.findings) for item in report.tabular_files)
 
     facts = [
@@ -193,11 +196,18 @@ def render_html(
         (
             "Sampling",
             (
-                f"every ~{_e(report.sampling.interval_seconds)}s, "
-                f"{report.sampling.min_frames_per_video}–{report.sampling.max_frames_per_video} "
-                f"frames/video; frame coverage {coverage}"
+                "every reported frame (exhaustive mode)"
+                if report.sampling.all_frames
+                else (
+                    f"every ~{_e(report.sampling.interval_seconds)}s, "
+                    f"{report.sampling.min_frames_per_video}–{report.sampling.max_frames_per_video} "
+                    f"frames/video; frame coverage {coverage}"
+                )
             ),
         ),
+        ("Face scanner frame coverage", face_coverage),
+        ("Frame-quality coverage", quality_coverage),
+        ("OCR frame coverage", text_coverage),
     ]
     if report_sha256:
         facts.append(("Report file SHA-256", f"<code>{_e(report_sha256)}</code>"))
@@ -238,17 +248,18 @@ def render_html(
         video_rows.append([
             f"<code>{_e(v.path_id[:12])}</code>",
             sampling,
-            f"{_badge(v.face_outcome)} {v.frames_with_faces}/{len(v.sampled_frame_indices)}",
+            f"{_badge(v.face_outcome)} {v.frames_with_faces}/{v.face_frames_examined}",
             f"{_badge(v.text_outcome)} {v.frames_with_text}/{v.text_frames_examined}",
             _e(patterns),
             quality,
             audio,
             _e(", ".join(v.sensitive_metadata_keys) or "-"),
+            _e(v.scan_error or "-"),
         ])
     videos_html = (
         _table(
             ["Video", "Samples", "Faces (frames)", "Text (frames)", "Text patterns",
-             "Frame quality", "Audio", "Sensitive tags"],
+             "Frame quality", "Audio", "Sensitive tags", "Scan note"],
             video_rows,
         )
         if video_rows
