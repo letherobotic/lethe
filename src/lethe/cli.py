@@ -203,11 +203,18 @@ def scan(
     robust: bool = typer.Option(True, "--robust/--no-robust", help="Retry face detection on enhanced/rotated frames (low light, blur, small faces, sideways cameras)."),
     ocr: Literal["auto", "on", "off"] = typer.Option("auto", "--ocr", help="OCR for on-screen/in-scene text: auto runs it when the [ocr] extra is installed."),
     ocr_max_frames: int = typer.Option(8, "--ocr-max-frames", help="Maximum frames per video to OCR."),
+    all_frames: bool = typer.Option(
+        False, "--all-frames", help="Decode and inspect every reported frame; requires a reliable frame count."
+    ),
     fail_on_findings: bool = typer.Option(False, "--fail-on-findings", help="Exit 3 on findings."),
     tabular: bool = typer.Option(True, "--tabular/--no-tabular", help="Inspect LeRobot Parquet data (requires the parquet extra)."),
     policy_file: Path | None = typer.Option(None, "--policy", help="Apply a YAML policy and embed the result in the report."),  # noqa: B008
 ) -> None:
-    """Sample videos, run privacy scanners, and write a Scan Report (no media is stored)."""
+    """Inspect videos and write a Scan Report without storing media.
+
+    Use --all-frames to disable frame subsampling. In this mode OCR also runs
+    on every decoded frame and requires a reliable container frame count.
+    """
     try:
         resolved = dataset.expanduser().resolve(strict=True)
         for target in (output, markdown, html_output):
@@ -220,6 +227,7 @@ def scan(
             interval_seconds=interval,
             min_frames_per_video=min(3, max_frames),
             max_frames_per_video=max_frames,
+            all_frames=all_frames,
         )
 
         def progress(number: int, total: int, name: str) -> None:
