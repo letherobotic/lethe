@@ -81,7 +81,7 @@ def test_scan_emits_timestamped_face_and_sensitive_text_events(tmp_path: Path) -
         ocr_max_frames=1,
     )
 
-    assert report.schema_version == "0.5.0"
+    assert report.schema_version == "0.6.0"
     assert len(report.events) >= 2
     face_event = next(event for event in report.events if event.category == "face")
     text_event = next(event for event in report.events if event.category == "sensitive_text")
@@ -142,7 +142,8 @@ def test_detections_are_reported_with_counts_only(tmp_path: Path) -> None:
     assert report.summary.overall == "findings_detected"
     # The report holds only counts and indices: no image payloads of any kind.
     assert set(video.model_dump()) == {
-        "path_id", "readable", "sampling_complete", "planned_sample_count", "width", "height",
+        "path_id", "readable", "sampling_complete", "planned_sample_count",
+        "face_frames_examined", "quality_frames_examined", "width", "height",
         "fps", "frame_count", "duration_seconds", "sampled_frame_indices", "has_audio",
         "metadata_keys", "sensitive_metadata_keys", "face_outcome", "frames_with_faces",
         "total_face_detections", "max_faces_in_frame", "frames_low_light", "frames_low_contrast",
@@ -342,3 +343,46 @@ def test_legacy_scan_report_v0_2_remains_readable(tmp_path: Path) -> None:
     parsed = ScanReport.model_validate(payload)
     assert parsed.schema_version == "0.2.0"
     assert parsed.tabular_files == ()
+
+
+def test_all_frames_scans_every_decodable_frame_with_each_enabled_scanner(
+    tmp_path: Path,
+) -> None:
+    from lethe.scan.ocr import TextFrameResult
+
+    class CountingTextScanner:
+        name = "counting-ocr"
+        version = "1"
+        parameters: ClassVar[dict[str, str | int | float]] = {}
+
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def scan_frame(self, _frame: Any, *, degraded: bool = False) -> TextFrameResult:
+            self.calls += 1
+            return TextFrameResult(regions=0, patterns={})
+
+    root = make_folder(tmp_path / "all-frames")
+    write_video(root / "clip.mp4", frames=30)
+    ocr_scanner = CountingTextScanner()
+    report = run_scan(
+        root,
+        policy=SamplingPolicy(all_frames=True, max_frames_per_video=1),
+        face_detector=FakeDetector(0),
+        text="on",
+        text_scanner=ocr_scanner,
+        ocr_max_frames=1,
+    )
+
+    video = report.videos[0]
+    assert video.sampling_complete is True
+    assert video.planned_sample_count == 30
+    assert len(video.sampled_frame_indices) == 30
+    assert video.face_frames_examined == 30
+    assert video.quality_frames_examined == 30
+    assert video.text_frames_examined == 30
+    assert ocr_scanner.calls == 30
+    assert report.summary.sampled_frame_coverage == 1.0
+    assert report.summary.face_frame_coverage == 1.0
+    assert report.summary.quality_frame_coverage == 1.0
+    assert report.summary.text_frame_coverage == 1.0
