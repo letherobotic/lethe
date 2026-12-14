@@ -4,7 +4,8 @@ Minimal manifest (the file must exist so Lethe never guesses what a directory is
 
     {"lethe_format": "video-folder", "version": "0.1", "name": "optional label"}
 
-Other keys are allowed and ignored. All files under the folder are inventoried.
+The optional "files" array selects dataset-relative files explicitly. The manifest
+itself is always inventoried. Without "files", legacy recursive inventory is retained.
 """
 
 import json
@@ -36,6 +37,35 @@ def inspect_video_folder(root: Path) -> DatasetDescriptor:
         raise DatasetValidationError(f"Cannot read {MANIFEST}") from exc
     if not isinstance(value, dict) or value.get("lethe_format") != FORMAT_NAME:
         raise DatasetValidationError(f"{MANIFEST} must declare lethe_format={FORMAT_NAME!r}")
+
+    declared_files = value.get("files")
+    if declared_files is not None:
+        if not isinstance(declared_files, list) or not declared_files:
+            raise DatasetValidationError("manifest.json 'files' must be a non-empty array")
+        seen: set[str] = set()
+        for item in declared_files:
+            if not isinstance(item, str) or not item or "\\" in item:
+                raise DatasetValidationError("manifest.json 'files' entries must be relative POSIX paths")
+            relative = Path(item)
+            if relative.is_absolute() or any(part in ("", ".", "..") for part in relative.parts):
+                raise DatasetValidationError(f"Unsafe dataset file path in manifest: {item!r}")
+            normalized = relative.as_posix()
+            if normalized in seen:
+                raise DatasetValidationError(f"Duplicate dataset file path in manifest: {normalized}")
+            seen.add(normalized)
+            candidate = root / relative
+            current = root
+            for part in relative.parts:
+                current = current / part
+                if current.is_symlink():
+                    raise DatasetValidationError(f"Symlinks are not allowed in dataset files: {normalized}")
+            try:
+                candidate.resolve(strict=True).relative_to(root)
+            except (OSError, ValueError) as exc:
+                raise DatasetValidationError(f"Dataset file is missing or outside root: {normalized}") from exc
+            if not candidate.is_file():
+                raise DatasetValidationError(f"Dataset entry is not a regular file: {normalized}")
+
     return DatasetDescriptor(
         root=root,
         format=FORMAT_NAME,
