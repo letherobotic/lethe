@@ -199,7 +199,11 @@ def _scan_frames(
                 "Container reports fewer frames than were decodable."
                 if extra_frame_detected
                 else (
-                    "Decoder stopped before all reported frames were retrieved."
+                    (
+                        "Decoder stopped before all reported frames were retrieved."
+                        if policy.all_frames
+                        else "Decoder stopped before all planned sample frames were retrieved."
+                    )
                     if not sampling_complete
                     else None
                 )
