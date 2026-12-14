@@ -115,7 +115,7 @@ Lethe currently accepts two local dataset layouts:
 | Dataset format | Support | What Lethe reads |
 |---|---|---|
 | **LeRobot Dataset v3** | Native format detection | Dataset metadata, video files and Parquet data. |
-| **Generic video folder** | Manifest-based format | Video files listed through a Lethe video-folder manifest; an optional `files` array scopes the inventory to selected relative paths. |
+| **Generic video folder** | Manifest-based format | Video files listed through a Lethe video-folder manifest; an optional `files` array scopes the inventory to selected relative paths. See [generic video ingestion](docs/generic-video-ingestion.md). |
 
 ### Video formats
 
