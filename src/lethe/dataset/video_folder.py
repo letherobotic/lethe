@@ -47,7 +47,11 @@ def inspect_video_folder(root: Path) -> DatasetDescriptor:
             if not isinstance(item, str) or not item or "\\" in item:
                 raise DatasetValidationError("manifest.json 'files' entries must be relative POSIX paths")
             relative = Path(item)
-            if relative.is_absolute() or any(part in ("", ".", "..") for part in relative.parts):
+            if (
+                relative.is_absolute()
+                or ":" in item.split("/", 1)[0]
+                or any(part in ("", ".", "..") for part in relative.parts)
+            ):
                 raise DatasetValidationError(f"Unsafe dataset file path in manifest: {item!r}")
             normalized = relative.as_posix()
             if normalized in seen:
