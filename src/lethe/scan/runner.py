@@ -189,6 +189,11 @@ def _scan_frames(
                 "readable": False,
                 "sampling_complete": False,
                 "planned_sample_count": len(wanted),
+                "width": width or None,
+                "height": height or None,
+                "fps": known_fps,
+                "frame_count": known_count,
+                "scan_error": "No planned frames could be decoded.",
             }
         return {
             "readable": True,
