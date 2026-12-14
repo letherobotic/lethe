@@ -25,8 +25,8 @@ OPTIONAL_SCANNERS = frozenset({"ocr-text"})
 
 DEFAULT_LIMITATIONS: tuple[str, ...] = (
     (
-        "Face detection runs on sampled frames only; no detection in the sample does not prove "
-        "that a video contains no faces."
+        "Face detection runs on selected frames; --all-frames can inspect every reported frame, "
+        "but no detection does not prove that a video contains no faces."
     ),
     (
         "Face detection can miss small, profile, occluded, masked or motion-blurred faces; "
@@ -46,7 +46,8 @@ DEFAULT_LIMITATIONS: tuple[str, ...] = (
     "Motion and robot-control columns are flagged for review, not classified as personal data by themselves.",
     "Parquet values are streamed in bounded batches; reports contain aggregate counts and column names, never cell values.",
     (
-        "OCR (when enabled) reads sampled frames only, on a bounded subset per video, and can "
+        "OCR (when enabled) reads selected frames; default mode uses a bounded subset per video, "
+        "while --all-frames processes every reported frame. OCR can "
         "miss small, blurred, stylised or partially hidden text. Recognised text is never stored; "
         "region counts, pattern labels and frame-local boxes are reported; recognized text is discarded."
     ),
@@ -223,8 +224,8 @@ def summarize(
         and not quality_limited
     )
 
-    sampled = sum(len(v.sampled_frame_indices) for v in readable if v.frame_count)
-    total = sum(v.frame_count for v in readable if v.frame_count)
+    sampled = sum(len(v.sampled_frame_indices) for v in videos if v.frame_count)
+    total = sum(v.frame_count for v in videos if v.frame_count)
     coverage = round(min(1.0, sampled / total), 6) if total else None
 
     def scanner_coverage(name: str, examined: int) -> float | None:
