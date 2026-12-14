@@ -42,7 +42,7 @@ def inspect_video_folder(root: Path) -> DatasetDescriptor:
     if declared_files is not None:
         if not isinstance(declared_files, list) or not declared_files:
             raise DatasetValidationError("manifest.json 'files' must be a non-empty array")
-        seen: set[str] = set()
+        seen: set[str] = {MANIFEST}
         for item in declared_files:
             if not isinstance(item, str) or not item or "\\" in item:
                 raise DatasetValidationError("manifest.json 'files' entries must be relative POSIX paths")
