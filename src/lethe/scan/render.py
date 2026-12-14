@@ -26,18 +26,17 @@ def render_markdown(report: ScanReport) -> str:
         f"- Dataset stable during scan: {'yes' if report.dataset_stable else 'NO'}",
         f"- Report ID: {report.report_id} — created {report.created_at} with Lethe {report.lethe_version}",
         (
-            (
-                "- Frame processing: every reported frame (exhaustive mode)"
-                if report.sampling.all_frames
-                else (
-                    f"- Sampling target interval: {report.sampling.interval_seconds}s; "
-                    f"{report.sampling.min_frames_per_video}–{report.sampling.max_frames_per_video} "
-                    f"frames per video (actual coverage: {coverage})"
-                )
-            ),
-            f"- Face scanner frame coverage: {face_coverage}",
-            f"- Frame-quality coverage: {quality_coverage}",
-            f"- OCR frame coverage: {text_coverage}",
+            "- Frame processing: every reported frame (exhaustive mode)"
+            if report.sampling.all_frames
+            else (
+                f"- Sampling target interval: {report.sampling.interval_seconds}s; "
+                f"{report.sampling.min_frames_per_video}–{report.sampling.max_frames_per_video} "
+                f"frames per video (actual coverage: {coverage})"
+            )
+        ),
+        f"- Face scanner frame coverage: {face_coverage}",
+        f"- Frame-quality coverage: {quality_coverage}",
+        f"- OCR frame coverage: {text_coverage}",
         "",
         "## Summary",
         "",
