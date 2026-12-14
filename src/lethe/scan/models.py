@@ -87,6 +87,7 @@ class VideoResult(StrictModel):
     planned_sample_count: int = Field(default=0, ge=0)
     face_frames_examined: int = Field(default=0, ge=0)
     quality_frames_examined: int = Field(default=0, ge=0)
+    scan_error: str | None = None
     width: int | None = None
     height: int | None = None
     fps: float | None = None
@@ -228,7 +229,7 @@ def summarize(
 
     def scanner_coverage(name: str, examined: int) -> float | None:
         status = next((item.status for item in scanners if item.name == name), "not_run")
-        if status not in ("completed", "partial") or not total:
+        if status not in ("completed", "partial", "failed") or not total:
             return None
         return round(min(1.0, examined / total), 6)
 
