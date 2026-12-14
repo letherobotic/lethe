@@ -3,9 +3,9 @@
 from lethe.scan.models import ScanReport
 
 _HEADLINES = {
-    "findings_detected": "Findings detected in the inspected sample — review before sharing.",
+    "findings_detected": "Findings detected in inspected frames — review before sharing.",
     "incomplete": "Scan incomplete — some scanners or videos could not run. No clean claim.",
-    "no_detections_in_sample": "No detections in the sampled frames. This is NOT a clean bill of health.",
+    "no_detections_in_sample": "No detections in inspected frames. This is NOT a clean bill of health.",
     "no_media_found": "No video files were found; nothing was inspected.",
 }
 
@@ -67,9 +67,9 @@ def render_markdown(report: ScanReport) -> str:
         lines += [
             (
                 "| Video ID | Sampling | Faces | Frames with faces / face frames examined | Text | Text patterns "
-                "| Quality | Audio | Sensitive tags |"
+                "| Quality | Audio | Sensitive tags | Scan note |"
             ),
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
         for video in report.videos:
             audio = "unknown" if video.has_audio is None else ("yes" if video.has_audio else "no")
@@ -91,7 +91,7 @@ def render_markdown(report: ScanReport) -> str:
                 f"| {video.path_id[:12]} | {sampling} | {video.face_outcome} | "
                 f"{video.frames_with_faces}/{video.face_frames_examined} | "
                 f"{video.text_outcome} {video.frames_with_text}/{video.text_frames_examined} | "
-                f"{patterns} | {quality} | {audio} | {tags} |"
+                f"{patterns} | {quality} | {audio} | {tags} | {video.scan_error or '-'} |"
             )
     else:
         lines.append("_No videos._")
