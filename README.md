@@ -72,7 +72,7 @@ The current CLI includes inspection, inventory, scanning, policy evaluation, sou
 
 ### Current evidence boundaries
 
-A scan examines configured samples, not every frame or every modality. A report with no findings is not proof that a dataset contains no sensitive information. A successful remediation verification establishes consistency between the recorded manifest, source inventory and derivative files; it does not establish that the blur is visually sufficient or that detection was complete. A signed Dataset Passport authenticates the signed payload relative to the supplied public key; it does not certify scanner accuracy, legal compliance or the validity of consent.
+A scan normally examines configured samples. The optional `--all-frames` mode requests every reported video frame and requires a reliable frame count from the media container. Reports distinguish overall decoded-frame coverage from face, quality and OCR scanner coverage. A report with no findings is not proof that a dataset contains no sensitive information. A successful remediation verification establishes consistency between the recorded manifest, source inventory and derivative files; it does not establish that the blur is visually sufficient or that detection was complete. A signed Dataset Passport authenticates the signed payload relative to the supplied public key; it does not certify scanner accuracy, legal compliance or the validity of consent.
 
 ## What Lethe does
 
@@ -80,8 +80,8 @@ A scan examines configured samples, not every frame or every modality. A report 
 
 - Detects supported dataset structures and reads their metadata.
 - Builds a deterministic file inventory with SHA-256 digests.
-- Samples video frames using configurable intervals and frame limits.
-- Records scanner availability, sample coverage, findings and inspection status.
+- Samples video frames using configurable intervals and frame limits, or inspects every reported frame with `--all-frames`.
+- Records scanner availability, per-scanner frame coverage, findings and inspection status.
 - Checks dataset stability by comparing inventories before and after a scan.
 
 ### Privacy signal detection
@@ -115,7 +115,7 @@ Lethe currently accepts two local dataset layouts:
 | Dataset format | Support | What Lethe reads |
 |---|---|---|
 | **LeRobot Dataset v3** | Native format detection | Dataset metadata, video files and Parquet data. |
-| **Generic video folder** | Manifest-based format | Video files listed through a Lethe video-folder manifest. |
+| **Generic video folder** | Manifest-based format | Video files listed through a Lethe video-folder manifest; an optional `files` array scopes the inventory to selected relative paths. |
 
 ### Video formats
 
@@ -167,6 +167,9 @@ The demo creates a synthetic dataset so you can explore the workflow and report 
 lethe inspect ./path/to/dataset
 lethe inventory ./path/to/dataset
 lethe scan ./path/to/dataset --interval 2 --max-frames 30 --output ./out/report.json --markdown ./out/report.md --html ./out/report.html
+
+# Inspect every reported frame in each video (OCR also runs on every frame)
+lethe scan ./path/to/video-dataset --all-frames --ocr on --output ./out/full-report.json --markdown ./out/full-report.md
 ```
 
 The scan produces machine-readable JSON, Markdown and standalone HTML reports.
@@ -232,7 +235,7 @@ python -m pip install -e ".[hub,s3,timestamp]"
 |---|---|
 | `lethe inspect <dataset>` | Detect the dataset format and display metadata. |
 | `lethe inventory <dataset>` | Build a SHA-256 file inventory. |
-| `lethe scan <dataset>` | Run configured inspection and privacy checks. |
+| `lethe scan <dataset>` | Run configured inspection and privacy checks; use `--all-frames` for exhaustive reported-frame processing. |
 | `lethe remediate <dataset> --report <report.json>` | Create source-preserving blurred sampled-frame derivatives. |
 | `lethe verify-remediation <dataset> --output <dir>` | Verify remediation manifest, source inventory and derivative hashes. |
 | `lethe studio <dataset> --report <report.json>` | Build an offline local review workspace. |
