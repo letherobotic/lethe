@@ -63,6 +63,7 @@ class SamplingPolicy(StrictModel):
     interval_seconds: float = Field(default=2.0, gt=0)
     min_frames_per_video: int = Field(default=3, ge=1)
     max_frames_per_video: int = Field(default=30, ge=1)
+    all_frames: bool = False
 
     @model_validator(mode="after")
     def validate_frame_bounds(self) -> "SamplingPolicy":
@@ -84,6 +85,8 @@ class VideoResult(StrictModel):
     readable: bool
     sampling_complete: bool = False
     planned_sample_count: int = Field(default=0, ge=0)
+    face_frames_examined: int = Field(default=0, ge=0)
+    quality_frames_examined: int = Field(default=0, ge=0)
     width: int | None = None
     height: int | None = None
     fps: float | None = None
@@ -118,6 +121,9 @@ class ScanSummary(StrictModel):
     videos_with_audio: int = Field(ge=0)
     videos_with_sensitive_metadata: int = Field(ge=0)
     sampled_frame_coverage: float | None = Field(default=None, ge=0, le=1)
+    face_frame_coverage: float | None = Field(default=None, ge=0, le=1)
+    quality_frame_coverage: float | None = Field(default=None, ge=0, le=1)
+    text_frame_coverage: float | None = Field(default=None, ge=0, le=1)
     videos_with_text: int = Field(default=0, ge=0)
     videos_with_sensitive_text: int = Field(default=0, ge=0)
     videos_quality_limited: int = Field(default=0, ge=0)
@@ -174,7 +180,7 @@ class DetectionEvent(StrictModel):
 
 
 class ScanReport(StrictModel):
-    schema_version: Literal["0.2.0", "0.3.0", "0.4.0", "0.5.0"] = "0.5.0"
+    schema_version: Literal["0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0"] = "0.6.0"
     report_id: str
     created_at: str
     lethe_version: str
@@ -220,6 +226,16 @@ def summarize(
     total = sum(v.frame_count for v in readable if v.frame_count)
     coverage = round(min(1.0, sampled / total), 6) if total else None
 
+    def scanner_coverage(name: str, examined: int) -> float | None:
+        status = next((item.status for item in scanners if item.name == name), "not_run")
+        if status not in ("completed", "partial") or not total:
+            return None
+        return round(min(1.0, examined / total), 6)
+
+    face_examined = sum(v.face_frames_examined for v in videos)
+    quality_examined = sum(v.quality_frames_examined for v in videos)
+    text_examined = sum(v.text_frames_examined for v in videos)
+
     if not videos:
         overall: Overall = "no_media_found"
     elif with_faces or with_audio or with_meta or with_text:
@@ -237,6 +253,9 @@ def summarize(
         videos_with_audio=with_audio,
         videos_with_sensitive_metadata=with_meta,
         sampled_frame_coverage=coverage,
+        face_frame_coverage=scanner_coverage("face-detection", face_examined),
+        quality_frame_coverage=scanner_coverage("frame-quality", quality_examined),
+        text_frame_coverage=scanner_coverage("ocr-text", text_examined),
         videos_with_text=with_text,
         videos_with_sensitive_text=with_sensitive_text,
         videos_quality_limited=quality_limited,
