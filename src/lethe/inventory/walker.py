@@ -34,12 +34,16 @@ def _manifest_file_selection(base: Path) -> list[Path] | None:
         raise UnsafeDatasetError("manifest.json 'files' must be a non-empty array")
 
     selected = [manifest]
-    seen: set[str] = set()
+    seen: set[str] = {"manifest.json"}
     for item in declared:
         if not isinstance(item, str) or not item or "\\" in item:
             raise UnsafeDatasetError("manifest.json 'files' entries must be relative POSIX paths")
         relative = Path(item)
-        if relative.is_absolute() or any(part in ("", ".", "..") for part in relative.parts):
+        if (
+            relative.is_absolute()
+            or ":" in item.split("/", 1)[0]
+            or any(part in ("", ".", "..") for part in relative.parts)
+        ):
             raise UnsafeDatasetError(f"Unsafe dataset file path in manifest: {item!r}")
         normalized = relative.as_posix()
         if normalized in seen:
