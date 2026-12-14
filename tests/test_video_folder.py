@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from lethe.core.errors import DatasetDetectionError
+from lethe.core.errors import DatasetDetectionError, DatasetValidationError
 from lethe.dataset import detect_dataset
 from lethe.inventory import build_inventory
 
@@ -61,7 +61,7 @@ def test_explicit_manifest_rejects_parent_traversal(tmp_path: Path) -> None:
         }),
         encoding="utf-8",
     )
-    with pytest.raises(Exception, match="Unsafe dataset file path"):
+    with pytest.raises(DatasetValidationError, match="Unsafe dataset file path"):
         detect_dataset(tmp_path)
 
 
@@ -73,5 +73,5 @@ def test_explicit_manifest_rejects_missing_file(tmp_path: Path) -> None:
         }),
         encoding="utf-8",
     )
-    with pytest.raises(Exception, match="missing or outside root"):
+    with pytest.raises(DatasetValidationError, match="missing or outside root"):
         detect_dataset(tmp_path)
