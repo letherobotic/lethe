@@ -63,12 +63,16 @@ Lethe brings these concerns into one local-first workflow, built to fit the way 
 
 | Stage | Purpose |
 |---|---|
-| **Detect** | Inspect dataset structure, inventory files, sample video and surface privacy-related signals. |
-| **Remediate** | Create a controlled path toward reviewing and transforming sensitive content into clean dataset derivatives. |
-| **Verify** | Re-check dataset files, inspection evidence and cryptographic integrity. |
-| **Passport** | Package dataset identity, inspection evidence, provenance references and a digital signature into a verifiable record. |
+| **Detect** | Inspect supported dataset structures, inventory files, sample video frames and report privacy-related signals with explicit scanner and sampling coverage. |
+| **Remediate** | Create blurred PNG derivatives only for event-bearing sampled video frames; original media remains unchanged. |
+| **Verify** | Check the remediation manifest, current source inventory, derivative hashes, image dimensions and declared operation geometry. |
+| **Passport** | Sign dataset identity, inspection evidence and provenance references; optionally bind independently verified remediation evidence. |
 
-The current CLI provides dataset inspection, inventory, scanning, policy evaluation, source acquisition and signed Dataset Passports. The remediation layer is part of the product direction.
+The current CLI includes inspection, inventory, scanning, policy evaluation, source acquisition, sampled-frame remediation, remediation verification, offline Studio workspaces and signed Dataset Passports. Remediation is limited to event-bearing sampled frames: it does not produce an anonymized video or process audio.
+
+### Current evidence boundaries
+
+A scan examines configured samples, not every frame or every modality. A report with no findings is not proof that a dataset contains no sensitive information. A successful remediation verification establishes consistency between the recorded manifest, source inventory and derivative files; it does not establish that the blur is visually sufficient or that detection was complete. A signed Dataset Passport authenticates the signed payload relative to the supplied public key; it does not certify scanner accuracy, legal compliance or the validity of consent.
 
 ## What Lethe does
 
