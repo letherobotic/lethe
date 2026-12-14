@@ -195,6 +195,15 @@ def _scan_frames(
             "sampling_complete": sampling_complete,
             "planned_sample_count": len(wanted),
             "extra_frame_detected": extra_frame_detected,
+            "scan_error": (
+                "Container reports fewer frames than were decodable."
+                if extra_frame_detected
+                else (
+                    "Decoder stopped before all reported frames were retrieved."
+                    if not sampling_complete
+                    else None
+                )
+            ),
             "width": width or None,
             "height": height or None,
             "fps": known_fps,
@@ -505,6 +514,7 @@ def run_scan(
                 planned_sample_count=frames.get("planned_sample_count", 0),
                 face_frames_examined=len(counts),
                 quality_frames_examined=sampled_total,
+                scan_error=frames.get("scan_error"),
                 width=frames.get("width"),
                 height=frames.get("height"),
                 fps=frames.get("fps"),
