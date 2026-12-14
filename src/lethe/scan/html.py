@@ -208,7 +208,6 @@ def render_html(
         ("Face scanner frame coverage", face_coverage),
         ("Frame-quality coverage", quality_coverage),
         ("OCR frame coverage", text_coverage),
-        ),
     ]
     if report_sha256:
         facts.append(("Report file SHA-256", f"<code>{_e(report_sha256)}</code>"))
