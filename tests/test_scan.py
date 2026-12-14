@@ -143,7 +143,7 @@ def test_detections_are_reported_with_counts_only(tmp_path: Path) -> None:
     # The report holds only counts and indices: no image payloads of any kind.
     assert set(video.model_dump()) == {
         "path_id", "readable", "sampling_complete", "planned_sample_count",
-        "face_frames_examined", "quality_frames_examined", "width", "height",
+        "face_frames_examined", "quality_frames_examined", "scan_error", "width", "height",
         "fps", "frame_count", "duration_seconds", "sampled_frame_indices", "has_audio",
         "metadata_keys", "sensitive_metadata_keys", "face_outcome", "frames_with_faces",
         "total_face_detections", "max_faces_in_frame", "frames_low_light", "frames_low_contrast",
