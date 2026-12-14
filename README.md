@@ -207,7 +207,7 @@ lethe passport create ./path/to/dataset --private-key ./keys/lethe-ed25519-priva
 lethe verify ./out/passport.json ./path/to/dataset --pubkey ./keys/lethe-ed25519-public.pem --report ./out/report.json
 ```
 
-Verification checks the signature against the public key supplied by the verifier and compares the current dataset inventory with the signed inventory. A passport is cryptographic evidence of a specific dataset and inspection record; it gives teams a verifiable technical foundation for their own data-governance processes.
+Verification checks the signature against the public key supplied by the verifier and compares the current dataset inventory with the signed inventory. Consent and provenance fields are provider declarations: Lethe records and signs those statements but does not independently establish that consent was obtained, informed, legally valid or applicable to a particular use. A passport is cryptographic evidence of a specific dataset and inspection record; it gives teams a verifiable technical foundation for their own data-governance processes.
 
 ## Install optional integrations
 
