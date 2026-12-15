@@ -42,6 +42,10 @@ Progress = Callable[[int, int, str], None]
 TextMode = Literal["auto", "on", "off"]
 
 
+class _EventCallbackError(Exception):
+    """Raised when writing a streamed detection event fails."""
+
+
 class TextScannerLike(Protocol):
     name: str
     version: str
@@ -140,6 +144,8 @@ def _scan_frames(
                                             "fps": known_fps,
                                         }
                                     )
+                        except _EventCallbackError:
+                            raise
                         except Exception as exc:  # noqa: BLE001 - isolate third-party OCR failures
                             text_error = type(exc).__name__
                             active_text = None
@@ -170,6 +176,8 @@ def _scan_frames(
                                         )
                             else:
                                 face_counts.append(active_detector.count_faces(frame))
+                        except _EventCallbackError:
+                            raise
                         except Exception as exc:  # noqa: BLE001 - isolate third-party face detector failures
                             face_error = type(exc).__name__
                             active_detector = None
@@ -403,7 +411,10 @@ def run_scan(
             )
             events_total_count += 1
             if event_callback is not None:
-                event_callback(event)
+                try:
+                    event_callback(event)
+                except Exception as exc:
+                    raise _EventCallbackError("Detection event export failed.") from exc
             if len(detection_events) < MAX_DETECTION_EVENTS:
                 detection_events.append(event)
             else:
