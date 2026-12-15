@@ -181,11 +181,11 @@ def passport_create(
 def passport_assess(
     passport_file: Path,
     dataset: Path,
-    public_key: Path = typer.Option(..., "--pubkey", "-k", help="Trusted Ed25519 public key obtained independently."),
-    profile_file: Path = typer.Option(..., "--profile", "-p", help="Buyer-defined acceptance profile JSON."),
-    report: Path | None = typer.Option(None, "--report", help="Exact Scan Report bound into the passport."),
-    source_manifest: Path | None = typer.Option(None, "--source-manifest", help="Detached source manifest bound into the passport."),
-    remediation_dir: Path | None = typer.Option(None, "--remediation-dir", help="Verified remediation output bound into the passport."),
+    public_key: Path = typer.Option(..., "--pubkey", "-k", help="Trusted Ed25519 public key obtained independently."),  # noqa: B008
+    profile_file: Path = typer.Option(..., "--profile", "-p", help="Buyer-defined acceptance profile JSON."),  # noqa: B008
+    report: Path | None = typer.Option(None, "--report", help="Exact Scan Report bound into the passport."),  # noqa: B008
+    source_manifest: Path | None = typer.Option(None, "--source-manifest", help="Detached source manifest bound into the passport."),  # noqa: B008
+    remediation_dir: Path | None = typer.Option(None, "--remediation-dir", help="Verified remediation output bound into the passport."),  # noqa: B008
 ) -> None:
     """Verify a signed passport and evaluate it against a buyer acceptance profile."""
     try:
@@ -217,7 +217,7 @@ def passport_export(
     output: Path = typer.Option(
         Path("lethe-export.jsonld"), "--output", "-o",
         help="Output file, or output directory when --format all.",
-    ),
+    ),  # noqa: B008
 ) -> None:
     """Export signed passport declarations as PROV-O, ODRL or DUO JSON-LD."""
     from lethe.passport.exports import export_all, export_duo, export_odrl, export_prov_o
