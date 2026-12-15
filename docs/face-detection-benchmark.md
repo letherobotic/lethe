@@ -6,23 +6,23 @@ This benchmark measures the face detector against human-labelled frames. It is d
 
 Use a representative, permission-cleared set of frames. Label each selected frame with exactly one scenario:
 
-- \`frontal\`
-- \`three_quarter\`
-- \`profile\`
-- \`distant\`
-- \`partially_occluded\`
-- \`glasses_or_headwear\`
-- \`no_face\`
+- **frontal**
+- **three_quarter**
+- **profile**
+- **distant**
+- **partially_occluded**
+- **glasses_or_headwear**
+- **no_face**
 
-A frame can contain multiple faces. Add one bounding box per visible face. For a negative frame, set \`scenario\` to \`no_face\` and \`faces\` to an empty array. Do not label hands, clothing, ordinary objects or scenery as faces. Annotate all visible faces in each selected frame, including small or distant faces. Use pixel coordinates in the original frame dimensions.
+A frame can contain multiple faces. Add one bounding box per visible face. For a negative frame, set the scenario to **no_face** and faces to an empty array. Do not label hands, clothing, ordinary objects or scenery as faces. Annotate all visible faces in each selected frame, including small or distant faces. Use pixel coordinates in the original frame dimensions.
 
 To reduce annotation bias, label frames before reviewing detector boxes where practical. Have a second reviewer independently check a subset and resolve disagreements before treating labels as ground truth. Record the source dataset revision, frame selection method, annotation version and reviewer process alongside the benchmark artifact. Do not commit source videos or identifiable frames unless the dataset licence and consent permit redistribution; publish annotations only when permitted.
 
 ## Annotation file
 
-Create a UTF-8 JSON file with this structure. The \`video\` value is the exact dataset-relative path used by the Scan Report inventory, with forward slashes. Frame indices are zero-based.
+Create a UTF-8 JSON file with this structure. The video value is the exact dataset-relative path used by the Scan Report inventory, with forward slashes. Frame indices are zero-based.
 
-\`\`\`json
+~~~json
 {
   "schema_version": "1.0",
   "frames": [
@@ -42,30 +42,30 @@ Create a UTF-8 JSON file with this structure. The \`video\` value is the exact d
     }
   ]
 }
-\`\`\`
+~~~
 
-The example coordinates are illustrative only. Use coordinates from the actual annotated frames. Every frame/path pair must be unique. A non-negative scenario must have at least one ground-truth face box; \`no_face\` must have none.
+The example coordinates are illustrative only. Use coordinates from the actual annotated frames. Every frame/path pair must be unique. A non-negative scenario must have at least one ground-truth face box; no_face must have none.
 
 ## Run a benchmark
 
-First create a Scan Report with face detection enabled. For video benchmarks, use \`--all-frames\` when practical so the annotated frame indices are inspected. Keep the same Scan Report when comparing annotation revisions, and generate a new report when comparing detector versions.
+First create a Scan Report with face detection enabled. For video benchmarks, use --all-frames when practical so the annotated frame indices are inspected. Keep the same Scan Report when comparing annotation revisions, and generate a new report when comparing detector versions.
 
-\`\`\`powershell
+~~~powershell
 lethe scan .\datasets\benchmark-video --all-frames --no-metadata --ocr off --output .\out\benchmark-report.json
 python -m lethe.benchmark.face_detection .\out\benchmark-report.json .\benchmarks\face-annotations.json --iou 0.5 --output .\out\face-benchmark-metrics.json
-\`\`\`
+~~~
 
 The face scanner must have completed and the report's detection events must not be truncated. The evaluator only scores annotated frames; detections on unannotated frames are intentionally excluded.
 
 ## Matching and metrics
 
-A predicted box and a human-labelled box match when their intersection-over-union (IoU) is at least the configured threshold (default 0.5). Matching is one-to-one within each frame. Unmatched predictions are false positives (FP); unmatched labelled faces are false negatives (FN); matched pairs are true positives (TP).
+A predicted box and a human-labelled box match when their intersection-over-union (IoU) is at least the configured threshold (default 0.5). Matching is one-to-one within each frame and maximizes the number of valid matches. Unmatched predictions are false positives (FP); unmatched labelled faces are false negatives (FN); matched pairs are true positives (TP).
 
 - Precision = TP / (TP + FP)
 - Recall = TP / (TP + FN)
 - F1 = harmonic mean of precision and recall
 
-Metrics are reported overall and separately for each scenario. A metric is \`null\` when its denominator is zero. The evaluator does not report TN or classification accuracy: object detection has no finite, meaningful background-instance count unless a separate background-region protocol is defined.
+Metrics are reported overall and separately for each scenario. A metric is null when its denominator is zero. The evaluator does not report TN or classification accuracy: object detection has no finite, meaningful background-instance count unless a separate background-region protocol is defined.
 
 ## Reporting discipline
 
