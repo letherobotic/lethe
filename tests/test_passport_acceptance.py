@@ -65,3 +65,13 @@ def test_cryptographic_baseline_cannot_be_omitted_from_profile():
     assert result["decision"] == "REJECTED"
     assert result["checks"][0]["check"] == "passport_signature_and_inventory"
     assert result["checks"][0]["status"] == "FAIL"
+
+
+def test_buyer_can_require_structured_usage_policy_and_duo_terms():
+    result = evaluate_acceptance(
+        _passport(),
+        {"status": "INTACT"},
+        _profile(["usage_policy_declared", "duo_terms_declared"]),
+    )
+    assert result["decision"] == "REVIEW_REQUIRED"
+    assert {item["status"] for item in result["checks"]} == {"PASS", "UNKNOWN"}
