@@ -468,6 +468,9 @@ def test_scan_streams_all_events_beyond_per_video_and_report_bounds(tmp_path: Pa
     streamed = []
     report = run_scan(
         root,
+        policy=SamplingPolicy(
+            all_frames=True, min_frames_per_video=1, max_frames_per_video=1
+        ),
         face_detector=ManyFacesDetector(0),
         metadata=False,
         event_callback=streamed.append,
