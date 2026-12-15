@@ -199,7 +199,9 @@ def export_odrl(passport: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(policy, dict):
         raise ValueError("Passport has no structured usage_policy declaration")
     if not any(policy.get(key) for key in ("permissions", "prohibitions", "obligations")):
-        raise ValueError("ODRL export requires at least one permission, prohibition, or obligation")
+        raise ValueError(
+            "ODRL export requires at least one permission, prohibition, or obligation"
+        )
 
     dataset_id = _dataset_iri(payload)
     policy_id = policy.get("policy_id") or f"{dataset_id}:policy:odrl"
