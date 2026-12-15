@@ -1,6 +1,6 @@
 """Versioned Dataset Passport data contract."""
 
-from typing import Any, Literal
+from typing import Any, Literal  # noqa: I001
 
 from pydantic import Field
 
