@@ -103,3 +103,20 @@ lethe passport verify-timestamp ./out/passport.json ./out/passport.tsr.json
 Use `--ca-bundle ./trusted-tsa-roots.pem` when your TSA chain is not rooted in the default public CA bundle. The verifier checks the RFC 3161 response signature, TSA certificate chain and timestamping EKU, message imprint, nonce, and exact passport bytes. A valid token proves that the TSA attested to the passport bytes no later than its signed generation time; it does not prove that the passport's claims are true, that the TSA is legally qualified in your jurisdiction, or that the dataset itself was lawful or private.
 
 Only use an HTTPS TSA endpoint and a root bundle obtained through a trusted channel. The public TSA endpoint is an external service and may have availability, rate, privacy, retention or fee policies. The timestamp request sends only a SHA-256 imprint, not the passport or dataset contents.
+
+
+## External acceptance
+
+The passport is intended to be portable evidence for dataset recipients. It can bind
+cryptographic integrity, inspection references, policy outcomes and provider declarations.
+Recipients should verify the passport with a public key obtained independently, then
+evaluate the resulting evidence against their own requirements.
+
+Use `lethe passport assess` with a buyer-defined profile to obtain a technical
+`ACCEPTED`, `REVIEW_REQUIRED` or `REJECTED` result. The profile controls which
+evidence is mandatory. `ACCEPTED` means only that every configured technical check
+passed; it is not a legal, privacy, licensing or regulatory certification.
+
+The current passport contract remains Lethe-native. Croissant/MLCommons, W3C PROV-O,
+ODRL and DUO mappings are interoperability targets, not existing conformance claims.
+See [External Dataset Acceptance](external-acceptance.md).
