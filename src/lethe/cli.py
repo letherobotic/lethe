@@ -301,7 +301,7 @@ def scan(
                 with temporary_events.open("wb") as stream:
                     def write_event(event: Any) -> None:
                         nonlocal event_count
-                        line = (event.model_dump_json() + "\\n").encode("utf-8")
+                        line = (event.model_dump_json() + "\n").encode("utf-8")
                         stream.write(line)
                         event_digest.update(line)
                         event_count += 1
