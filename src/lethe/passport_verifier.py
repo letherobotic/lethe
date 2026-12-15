@@ -29,34 +29,34 @@ def verify(
         "--pubkey",
         "-k",
         help="Trusted Ed25519 public key obtained independently from the signer.",
-    ),
+    ),  # noqa: B008
     profile_file: Path | None = typer.Option(
         None,
         "--profile",
         "-p",
         help="Optional buyer acceptance profile JSON.",
-    ),
+    ),  # noqa: B008
     report_file: Path | None = typer.Option(
         None,
         "--report",
         help="Exact inspection report bound into the Passport.",
-    ),
+    ),  # noqa: B008
     source_manifest: Path | None = typer.Option(
         None,
         "--source-manifest",
         help="Detached source manifest bound into the Passport.",
-    ),
+    ),  # noqa: B008
     remediation_dir: Path | None = typer.Option(
         None,
         "--remediation-dir",
         help="Verified remediation output bound into the Passport.",
-    ),
+    ),  # noqa: B008
     output_file: Path | None = typer.Option(
         None,
         "--output",
         "-o",
         help="Optional path for the machine-readable verification report.",
-    ),
+    ),  # noqa: B008
 ) -> None:
     """Verify signature, dataset integrity and optional buyer requirements."""
     try:
@@ -74,11 +74,22 @@ def verify(
             profile = json.loads(profile_file.read_text(encoding="utf-8"))
             if not isinstance(profile, dict):
                 raise ValueError("Acceptance profile root must be a JSON object.")
-            acceptance = evaluate_acceptance(
-                {"payload": _read_passport_payload(passport_file)},
-                verification,
-                profile,
-            )
+            if verification.get("status") == "INTACT":
+                acceptance = evaluate_acceptance(
+                    {"payload": _read_passport_payload(passport_file)},
+                    verification,
+                    profile,
+                )
+            else:
+                acceptance = {
+                    "profile_id": profile.get("profile_id"),
+                    "decision": "REJECTED",
+                    "checks": [{
+                        "check": "passport_signature_and_inventory",
+                        "status": "FAIL",
+                        "detail": "Buyer checks were skipped because Passport verification did not succeed.",
+                    }],
+                }
 
         if acceptance is not None:
             decision = acceptance["decision"]
@@ -86,7 +97,7 @@ def verify(
             decision = "VERIFIED" if verification.get("status") == "INTACT" else "REJECTED"
 
         result = {
-            "report_schema": "lethe-independent-verification-report-1",
+            "report_schema": "lethe-verification-report-1",
             "verifier": "lethe-passport-verify",
             "decision": decision,
             "verification": verification,
