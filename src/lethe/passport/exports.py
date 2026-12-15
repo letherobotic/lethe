@@ -169,6 +169,7 @@ def export_prov_o(passport: dict[str, Any]) -> dict[str, Any]:
         "lethe:sourcePassport": passport,
         "@context": {
             "lethe": "https://github.com/letherobotic/lethe#",
+            "lethe:sourcePassport": {"@id": "https://github.com/letherobotic/lethe#sourcePassport", "@type": "@json"},
             "prov": PROV,
             "dcterms": DCTERMS,
             "rdfs": RDFS,
@@ -199,7 +200,7 @@ def export_odrl(passport: dict[str, Any]) -> dict[str, Any]:
     _require_absolute_iri(policy_id, "ODRL policy_id")
 
     result: dict[str, Any] = {
-        "@context": ["http://www.w3.org/ns/odrl.jsonld", {"dcterms": DCTERMS, "lethe": "https://github.com/letherobotic/lethe#"}],
+        "@context": ["http://www.w3.org/ns/odrl.jsonld", {"dcterms": DCTERMS, "lethe": "https://github.com/letherobotic/lethe#", "lethe:sourcePassport": {"@id": "https://github.com/letherobotic/lethe#sourcePassport", "@type": "@json"}}],
         "@type": policy.get("policy_type", "Set"),
         "uid": policy_id,
         "dcterms:source": dataset_id,
