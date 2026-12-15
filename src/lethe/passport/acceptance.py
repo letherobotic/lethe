@@ -94,8 +94,10 @@ def evaluate_acceptance(
             return ("PASS" if passed else "FAIL", "The bound remediation evidence was verified." if passed else "The required remediation evidence was not verified.")
         raise AssertionError(f"Unhandled check: {check_id}")
 
+    # A buyer profile may add requirements, but cannot waive the cryptographic baseline.
+    checks_to_run = list(dict.fromkeys(["passport_signature_and_inventory", *required]))
     results = []
-    for check_id in required:
+    for check_id in checks_to_run:
         status, detail = check(check_id)
         results.append({"check": check_id, "status": status, "detail": detail})
 
