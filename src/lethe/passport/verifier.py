@@ -34,11 +34,36 @@ def verify_passport(
     source_manifest_path: Path | None = None,
     remediation_output_dir: Path | None = None,
 ) -> dict:
+    """Verify a Passport loaded from disk."""
     try:
         raw = json.loads(passport_path.read_text(encoding="utf-8"))
-        passport = DatasetPassport.model_validate(raw)
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValidationError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         return {"status": "INVALID_PASSPORT", "message": str(exc)}
+    return verify_passport_data(
+        raw,
+        dataset_root,
+        trusted_public_key_path,
+        report_path=report_path,
+        source_manifest_path=source_manifest_path,
+        remediation_output_dir=remediation_output_dir,
+    )
+
+
+def verify_passport_data(
+    raw: object,
+    dataset_root: Path,
+    trusted_public_key_path: Path,
+    report_path: Path | None = None,
+    source_manifest_path: Path | None = None,
+    remediation_output_dir: Path | None = None,
+) -> dict:
+    """Verify an already-loaded Passport object without re-reading its source file."""
+    try:
+        passport = DatasetPassport.model_validate(raw)
+    except ValidationError as exc:
+        return {"status": "INVALID_PASSPORT", "message": str(exc)}
+    if not isinstance(raw, dict):
+        return {"status": "INVALID_PASSPORT", "message": "Passport root must be a JSON object."}
 
     try:
         trusted_key = load_public_key(trusted_public_key_path)
