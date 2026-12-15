@@ -23,6 +23,7 @@ def test_enable_requires_https(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
 def test_enable_persists_random_installation_id(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     path = tmp_path / "config" / "telemetry.json"
     monkeypatch.setattr(telemetry, "_config_path", lambda: path)
+    monkeypatch.setattr(telemetry, "emit", lambda *args, **kwargs: False)
     telemetry.enable("https://example.supabase.co/functions/v1/telemetry-ingest", "public-key")
     config = json.loads(path.read_text(encoding="utf-8"))
     assert config["enabled"] is True
