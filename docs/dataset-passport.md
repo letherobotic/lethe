@@ -28,6 +28,8 @@ verifier.
 - source: optional Supabase source-manifest SHA-256 plus bucket, prefix, file count and total bytes; the detached manifest contains immutable object version IDs and per-file hashes.
 - inspection: optional report hash, signed summary and optional policy evaluation. Raw report filenames are not copied.
 - provenance and consent: explicit provider declarations, separate from cryptographic evidence.
+- usage_policy: optional structured ODRL permissions, prohibitions and obligations.
+- duo_terms: optional, explicit DUO ontology identifiers; see the standards-export documentation for the supported release and domain limitations.
 - limitations: trust-boundary statements included in the signed payload.
 
 Consent status defaults to unknown. It must not be promoted to declared_obtained without an
