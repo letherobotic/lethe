@@ -14,6 +14,7 @@ from lethe.crypto.signing import generate_keypair
 from lethe.dataset import detect_dataset
 from lethe.inventory import build_inventory, hash_file
 from lethe.passport import create_passport, verify_passport
+from lethe.passport.acceptance import evaluate_acceptance
 from lethe.passport.models import DatasetPassport
 from lethe.policy import evaluate_policy, load_policy
 from lethe.remediation import create_remediation
@@ -174,6 +175,37 @@ def passport_create(
     summary = result.payload.inspection.summary
     if summary is not None:
         typer.echo(f"Inspection: {result.payload.inspection.status} ({summary.overall})")
+
+
+@passport_app.command("assess")
+def passport_assess(
+    passport_file: Path,
+    dataset: Path,
+    public_key: Path = typer.Option(..., "--pubkey", "-k", help="Trusted Ed25519 public key obtained independently."),
+    profile_file: Path = typer.Option(..., "--profile", "-p", help="Buyer-defined acceptance profile JSON."),
+    report: Path | None = typer.Option(None, "--report", help="Exact Scan Report bound into the passport."),
+    source_manifest: Path | None = typer.Option(None, "--source-manifest", help="Detached source manifest bound into the passport."),
+    remediation_dir: Path | None = typer.Option(None, "--remediation-dir", help="Verified remediation output bound into the passport."),
+) -> None:
+    """Verify a signed passport and evaluate it against a buyer acceptance profile."""
+    try:
+        passport = json.loads(passport_file.read_text(encoding="utf-8"))
+        profile = json.loads(profile_file.read_text(encoding="utf-8"))
+        verification = verify_passport(
+            passport_file,
+            dataset,
+            public_key,
+            report_path=report,
+            source_manifest_path=source_manifest,
+            remediation_output_dir=remediation_dir,
+        )
+        result = evaluate_acceptance(passport, verification, profile)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, LetheError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps(result, indent=2, sort_keys=True))
+    if result["decision"] != "ACCEPTED":
+        raise typer.Exit(code=1)
 
 
 @passport_app.command("timestamp")
