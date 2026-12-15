@@ -9,7 +9,6 @@ from lethe.scan.models import ScanSummary
 
 
 DuoTermId = Literal[
-    "DUO:0000001",
     "DUO:0000004",
     "DUO:0000006",
     "DUO:0000007",
@@ -17,7 +16,6 @@ DuoTermId = Literal[
     "DUO:0000012",
     "DUO:0000015",
     "DUO:0000016",
-    "DUO:0000017",
     "DUO:0000018",
     "DUO:0000019",
     "DUO:0000020",
