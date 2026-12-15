@@ -24,7 +24,7 @@ SCENARIOS = (
 
 def _number(value: Any, label: str, *, positive: bool = False) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ValueError(f"{label} must be a number")
+        raise TypeError(f"{label} must be a number")
     result = float(value)
     if not math.isfinite(result) or (positive and result <= 0) or (not positive and result < 0):
         raise ValueError(f"{label} is outside the allowed range")
@@ -33,7 +33,7 @@ def _number(value: Any, label: str, *, positive: bool = False) -> float:
 
 def _box(raw: Any, label: str) -> tuple[float, float, float, float]:
     if not isinstance(raw, dict):
-        raise ValueError(f"{label} must be an object")
+        raise TypeError(f"{label} must be an object")
     return (
         _number(raw.get("x"), f"{label}.x"),
         _number(raw.get("y"), f"{label}.y"),
@@ -83,7 +83,7 @@ def evaluate(report: dict[str, Any], annotations: dict[str, Any], iou_threshold:
     truth: dict[tuple[str, int], tuple[str, list[tuple[float, float, float, float]]]] = {}
     for index, frame in enumerate(raw_frames):
         if not isinstance(frame, dict):
-            raise ValueError(f"frames[{index}] must be an object")
+            raise TypeError(f"frames[{index}] must be an object")
         video = frame.get("video")
         if not isinstance(video, str) or not video:
             raise ValueError(f"frames[{index}].video must be a safe dataset-relative path")
@@ -98,7 +98,7 @@ def evaluate(report: dict[str, Any], annotations: dict[str, Any], iou_threshold:
             raise ValueError(f"frames[{index}].scenario must be one of: {', '.join(SCENARIOS)}")
         boxes_raw = frame.get("faces")
         if not isinstance(boxes_raw, list):
-            raise ValueError(f"frames[{index}].faces must be an array (use [] for no face)")
+            raise TypeError(f"frames[{index}].faces must be an array (use [] for no face)")
         if scenario == "no_face" and boxes_raw:
             raise ValueError(f"frames[{index}] is no_face but contains face annotations")
         if scenario != "no_face" and not boxes_raw:
@@ -131,14 +131,19 @@ def evaluate(report: dict[str, Any], annotations: dict[str, Any], iou_threshold:
         edges = [[gi for overlap, gi in row if overlap >= threshold] for row in edges]
         matched_prediction_by_truth: dict[int, int] = {}
 
-        def assign(pi: int, visited: set[int]) -> bool:
-            for gi in edges[pi]:
+        def assign(
+            pi: int,
+            visited: set[int],
+            adjacency: list[list[int]] = edges,
+            matched: dict[int, int] = matched_prediction_by_truth,
+        ) -> bool:
+            for gi in adjacency[pi]:
                 if gi in visited:
                     continue
                 visited.add(gi)
-                previous = matched_prediction_by_truth.get(gi)
-                if previous is None or assign(previous, visited):
-                    matched_prediction_by_truth[gi] = pi
+                previous = matched.get(gi)
+                if previous is None or assign(previous, visited, adjacency, matched):
+                    matched[gi] = pi
                     return True
             return False
 
