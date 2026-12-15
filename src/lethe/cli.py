@@ -230,9 +230,9 @@ def passport_verify_timestamp(
 def scan(
     dataset: Path,
     output: Path = typer.Option(Path("lethe-report.json"), "--output", "-o"),  # noqa: B008
-    events_jsonl: Path | None = typer.Option(
+    events_jsonl: Path | None = typer.Option(  # noqa: B008
         None, "--events-jsonl", help="Stream every detection event to a complete JSONL sidecar."
-    ),  # noqa: B008
+    ),
     markdown: Path | None = typer.Option(None, "--markdown", help="Also write a Markdown report."),  # noqa: B008
     interval: float = typer.Option(2.0, "--interval", help="Seconds between sampled frames."),
     max_frames: int = typer.Option(30, "--max-frames", help="Maximum sampled frames per video."),
