@@ -181,8 +181,16 @@ class DetectionEvent(StrictModel):
     detector_version: str = Field(min_length=1, max_length=128)
 
 
+class EventJsonlExport(StrictModel):
+    """Integrity metadata for a complete newline-delimited detection event stream."""
+
+    file_name: str = Field(min_length=1, max_length=255)
+    event_count: int = Field(ge=0)
+    sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
 class ScanReport(StrictModel):
-    schema_version: Literal["0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0"] = "0.6.0"
+    schema_version: Literal["0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0"] = "0.7.0"
     report_id: str
     created_at: str
     lethe_version: str
@@ -197,6 +205,8 @@ class ScanReport(StrictModel):
     tabular_files: tuple[TabularFileResult, ...] = ()
     events: tuple[DetectionEvent, ...] = ()
     events_truncated: bool = False
+    events_total_count: int | None = Field(default=None, ge=0)
+    events_jsonl_export: EventJsonlExport | None = None
     policy_evaluation: dict[str, Any] | None = None
     summary: ScanSummary
     limitations: tuple[str, ...] = DEFAULT_LIMITATIONS

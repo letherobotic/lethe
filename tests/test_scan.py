@@ -81,7 +81,7 @@ def test_scan_emits_timestamped_face_and_sensitive_text_events(tmp_path: Path) -
         ocr_max_frames=1,
     )
 
-    assert report.schema_version == "0.6.0"
+    assert report.schema_version == "0.7.0"
     assert len(report.events) >= 2
     face_event = next(event for event in report.events if event.category == "face")
     text_event = next(event for event in report.events if event.category == "sensitive_text")
@@ -451,3 +451,51 @@ def test_sensitive_text_pattern_is_a_sensitive_finding() -> None:
     )
 
     assert summarize((video,), scanners).overall == "findings_detected"
+
+
+def test_scan_streams_all_events_beyond_per_video_and_report_bounds(tmp_path: Path) -> None:
+    from lethe.scan.faces import FaceDetection
+
+    class ManyFacesDetector(FakeDetector):
+        def detect_faces(self, _frame: Any) -> tuple[FaceDetection, ...]:
+            return tuple(
+                FaceDetection(float(index % 120), 10.0, 8.0, 8.0, 0.9)
+                for index in range(400)
+            )
+
+    root = make_folder(tmp_path / "large-event-stream")
+    write_video(root / "many-faces.mp4", frames=30)
+    streamed = []
+    report = run_scan(
+        root,
+        policy=SamplingPolicy(
+            all_frames=True, min_frames_per_video=1, max_frames_per_video=1
+        ),
+        face_detector=ManyFacesDetector(0),
+        metadata=False,
+        event_callback=streamed.append,
+    )
+
+    assert len(streamed) == 12_000
+    assert report.events_total_count == 12_000
+    assert len(report.events) == 10_000
+    assert report.events_truncated is True
+    assert report.videos[0].total_face_detections == 12_000
+
+
+
+def test_event_stream_write_error_aborts_scan(tmp_path: Path) -> None:
+    from lethe.scan.faces import FaceDetection
+
+    class OneFaceDetector(FakeDetector):
+        def detect_faces(self, _frame: Any) -> tuple[FaceDetection, ...]:
+            return (FaceDetection(10.0, 10.0, 20.0, 20.0, 0.9),)
+
+    root = make_folder(tmp_path / "event-stream-error")
+    write_video(root / "clip.mp4")
+
+    def broken_writer(_event: Any) -> None:
+        raise OSError("disk full")
+
+    with pytest.raises(OSError, match="Detection event export failed"):
+        run_scan(root, face_detector=OneFaceDetector(0), event_callback=broken_writer)

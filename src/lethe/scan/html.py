@@ -317,11 +317,21 @@ def render_html(
     if len(report.events) > 500:
         events_html += (
             f"<p class='note'>Showing the first 500 of {len(report.events)} events. "
-            "The complete bounded list is available in the JSON report.</p>"
+            "The JSON report embeds only its bounded event list; run the scan with --events-jsonl to export the full stream.</p>"
         )
     if report.events_truncated:
         events_html += (
-            "<p class='note'><b>Event list truncated:</b> a configured resource bound was reached.</p>"
+            "<p class='note'><b>Embedded event list truncated:</b> the report's event limit was reached. Run the scan with --events-jsonl for a complete event stream.</p>"
+        )
+    if report.events_total_count is not None:
+        events_html += (
+            f"<p class='note'>Total valid detection events: {report.events_total_count}.</p>"
+        )
+    if report.events_jsonl_export is not None:
+        export = report.events_jsonl_export
+        events_html += (
+            f"<p class='note'>Complete JSONL event stream: <b>{_e(export.file_name)}</b> "
+            f"({export.event_count} events; SHA-256: <code>{_e(export.sha256)}</code>).</p>"
         )
 
     passport_html = ""

@@ -1,9 +1,10 @@
 """Command-line interface for Lethe."""
 
 import getpass
+import hashlib
 import json
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import typer
 
@@ -229,6 +230,9 @@ def passport_verify_timestamp(
 def scan(
     dataset: Path,
     output: Path = typer.Option(Path("lethe-report.json"), "--output", "-o"),  # noqa: B008
+    events_jsonl: Path | None = typer.Option(  # noqa: B008
+        None, "--events-jsonl", help="Stream every detection event to a complete JSONL sidecar."
+    ),
     markdown: Path | None = typer.Option(None, "--markdown", help="Also write a Markdown report."),  # noqa: B008
     interval: float = typer.Option(2.0, "--interval", help="Seconds between sampled frames."),
     max_frames: int = typer.Option(30, "--max-frames", help="Maximum sampled frames per video."),
@@ -260,12 +264,19 @@ def scan(
     """
     try:
         resolved = dataset.expanduser().resolve(strict=True)
-        for target in (output, markdown, html_output):
+        for target in (output, markdown, html_output, events_jsonl):
             if target is None:
                 continue
             path = target.expanduser().resolve()
             if path == resolved or resolved in path.parents:
                 raise PassportError("Report outputs must be outside the dataset directory")
+        output_paths = [
+            target.expanduser().resolve()
+            for target in (output, markdown, html_output, events_jsonl)
+            if target is not None
+        ]
+        if len(output_paths) != len(set(output_paths)):
+            raise ValueError("Report, Markdown, HTML, and JSONL outputs must use different paths.")
         policy = SamplingPolicy(
             interval_seconds=interval,
             min_frames_per_video=min(3, max_frames),
@@ -276,11 +287,55 @@ def scan(
         def progress(number: int, total: int, name: str) -> None:
             typer.echo(f"[{number}/{total}] {name}", err=True)
 
-        report = run_scan(
-            dataset, policy=policy, faces=faces, metadata=metadata, face_model=face_model,
-            face_model_path=face_model_path, progress=progress, tabular=tabular,
-            robust=robust, text=ocr, ocr_max_frames=ocr_max_frames,
-        )
+        if events_jsonl is None:
+            report = run_scan(
+                dataset, policy=policy, faces=faces, metadata=metadata, face_model=face_model,
+                face_model_path=face_model_path, progress=progress, tabular=tabular,
+                robust=robust, text=ocr, ocr_max_frames=ocr_max_frames,
+            )
+        else:
+            events_jsonl.parent.mkdir(parents=True, exist_ok=True)
+            temporary_events = events_jsonl.with_name(events_jsonl.name + ".tmp")
+            event_digest = hashlib.sha256()
+            event_count = 0
+
+            try:
+                with temporary_events.open("wb") as stream:
+                    def write_event(event: Any) -> None:
+                        nonlocal event_count
+                        line = (event.model_dump_json() + "\n").encode("utf-8")
+                        stream.write(line)
+                        event_digest.update(line)
+                        event_count += 1
+
+                    report = run_scan(
+                        dataset,
+                        policy=policy,
+                        faces=faces,
+                        metadata=metadata,
+                        face_model=face_model,
+                        face_model_path=face_model_path,
+                        progress=progress,
+                        tabular=tabular,
+                        robust=robust,
+                        text=ocr,
+                        ocr_max_frames=ocr_max_frames,
+                        event_callback=write_event,
+                    )
+                    if report.events_total_count != event_count:
+                        raise OSError("JSONL event count does not match the scan report.")
+                    stream.flush()
+                temporary_events.replace(events_jsonl)
+            except Exception:
+                temporary_events.unlink(missing_ok=True)
+                raise
+            report = report.model_copy(update={
+                "events_jsonl_export": {
+                    "file_name": events_jsonl.name,
+                    "event_count": event_count,
+                    "sha256": event_digest.hexdigest(),
+                }
+            })
         if policy_file is not None:
             scan_policy = load_policy(policy_file)
             evaluation = evaluate_policy(report, scan_policy)
