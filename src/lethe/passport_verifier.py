@@ -24,34 +24,34 @@ app = typer.Typer(
 def verify(
     passport_file: Path,
     dataset: Path,
-    public_key: Path = typer.Option(
+    public_key: Path = typer.Option(  # noqa: B008
         ...,
         "--pubkey",
         "-k",
         help="Trusted Ed25519 public key obtained independently from the signer.",
     ),  # noqa: B008
-    profile_file: Path | None = typer.Option(
+    profile_file: Path | None = typer.Option(  # noqa: B008
         None,
         "--profile",
         "-p",
         help="Optional buyer acceptance profile JSON.",
     ),  # noqa: B008
-    report_file: Path | None = typer.Option(
+    report_file: Path | None = typer.Option(  # noqa: B008
         None,
         "--report",
         help="Exact inspection report bound into the Passport.",
     ),  # noqa: B008
-    source_manifest: Path | None = typer.Option(
+    source_manifest: Path | None = typer.Option(  # noqa: B008
         None,
         "--source-manifest",
         help="Detached source manifest bound into the Passport.",
     ),  # noqa: B008
-    remediation_dir: Path | None = typer.Option(
+    remediation_dir: Path | None = typer.Option(  # noqa: B008
         None,
         "--remediation-dir",
         help="Verified remediation output bound into the Passport.",
     ),  # noqa: B008
-    output_file: Path | None = typer.Option(
+    output_file: Path | None = typer.Option(  # noqa: B008
         None,
         "--output",
         "-o",
