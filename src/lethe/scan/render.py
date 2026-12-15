@@ -143,11 +143,19 @@ def render_markdown(report: ScanReport) -> str:
         if len(report.events) > 200:
             lines.append(
                 f"\n_Only the first 200 of {len(report.events)} events are shown here; "
-                "the complete bounded event list is available in the JSON report._"
+                "the JSON report embeds up to its event limit._"
             )
     else:
         lines.append("_No spatial detection events were recorded._")
+    if report.events_total_count is not None:
+        lines.append(f"\n- Total valid detection events: {report.events_total_count}")
+    if report.events_jsonl_export is not None:
+        export = report.events_jsonl_export
+        lines.append(
+            f"- Complete JSONL event stream: {export.file_name} "
+            f"({export.event_count} events; SHA-256: {export.sha256})"
+        )
     if report.events_truncated:
-        lines.append("\n**Event list truncated:** the configured resource bound was reached.")
+        lines.append("\n**Embedded event list truncated:** use the complete JSONL export when available.")
     lines += ["", "## Limitations", ""] + [f"- {item}" for item in report.limitations] + [""]
     return "\n".join(lines)
