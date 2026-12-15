@@ -284,6 +284,7 @@ The product roadmap advances the workflow from detection and evidence toward sup
 - [Architecture](docs/architecture.md)
 - [Scan Report reference](docs/scan-report.md)
 - [Detection Events](docs/detection-events.md)
+- [Large scans and complete JSONL event exports](docs/large-scan-events.md)
 - [Face detection benchmark](docs/face-detection-benchmark.md)
 - [Dataset Passport reference](docs/dataset-passport.md)
 - [Policies and encrypted keys](docs/policies-and-keys.md)
