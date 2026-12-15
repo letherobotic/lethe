@@ -8,6 +8,33 @@ from lethe.core.strict import StrictModel
 from lethe.scan.models import ScanSummary
 
 
+DuoTermId = Literal[
+    "DUO:0000004",
+    "DUO:0000006",
+    "DUO:0000007",
+    "DUO:0000011",
+    "DUO:0000012",
+    "DUO:0000015",
+    "DUO:0000016",
+    "DUO:0000018",
+    "DUO:0000019",
+    "DUO:0000020",
+    "DUO:0000021",
+    "DUO:0000022",
+    "DUO:0000024",
+    "DUO:0000025",
+    "DUO:0000026",
+    "DUO:0000027",
+    "DUO:0000028",
+    "DUO:0000029",
+    "DUO:0000042",
+    "DUO:0000043",
+    "DUO:0000044",
+    "DUO:0000045",
+    "DUO:0000046",
+]
+
+
 class FileRecord(StrictModel):
     path_id: str = Field(pattern=r"^[a-f0-9]{64}$")
     size_bytes: int = Field(ge=0)
@@ -69,6 +96,27 @@ class RemediationReference(StrictModel):
     verification_status: Literal["verified"]
 
 
+
+class UsageRule(StrictModel):
+    action: Literal[
+        "use", "reproduce", "distribute", "derive", "commercialize",
+        "modify", "archive", "display", "index"
+    ]
+    target: str | None = None
+    assigner: str | None = None
+    assignee: str | None = None
+
+
+class UsagePolicyDeclarations(StrictModel):
+    policy_id: str | None = None
+    policy_type: Literal["Set", "Offer", "Agreement"] = "Set"
+    assigner: str | None = None
+    assignee: str | None = None
+    permissions: tuple[UsageRule, ...] = ()
+    prohibitions: tuple[UsageRule, ...] = ()
+    obligations: tuple[UsageRule, ...] = ()
+
+
 class PassportPayload(StrictModel):
     schema_version: Literal["0.3.0", "0.4.0", "1.0.0"] = "1.0.0"
     passport_id: str
@@ -84,6 +132,8 @@ class PassportPayload(StrictModel):
     inspection: InspectionReference = Field(default_factory=InspectionReference)
     provenance: ProvenanceDeclarations = Field(default_factory=ProvenanceDeclarations)
     consent: ConsentDeclarations = Field(default_factory=ConsentDeclarations)
+    usage_policy: UsagePolicyDeclarations | None = None
+    duo_terms: tuple[DuoTermId, ...] = ()
     limitations: tuple[str, ...] = (
         "Declarations are claims and are not independently validated by this passport.",
         "A valid signature does not establish the real-world identity or authority of the signer.",

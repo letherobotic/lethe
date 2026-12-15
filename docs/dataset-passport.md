@@ -28,6 +28,8 @@ verifier.
 - source: optional Supabase source-manifest SHA-256 plus bucket, prefix, file count and total bytes; the detached manifest contains immutable object version IDs and per-file hashes.
 - inspection: optional report hash, signed summary and optional policy evaluation. Raw report filenames are not copied.
 - provenance and consent: explicit provider declarations, separate from cryptographic evidence.
+- usage_policy: optional structured ODRL permissions, prohibitions and obligations.
+- duo_terms: optional, explicit DUO ontology identifiers; see the standards-export documentation for the supported release and domain limitations.
 - limitations: trust-boundary statements included in the signed payload.
 
 Consent status defaults to unknown. It must not be promoted to declared_obtained without an
@@ -117,6 +119,8 @@ Use `lethe passport assess` with a buyer-defined profile to obtain a technical
 evidence is mandatory. `ACCEPTED` means only that every configured technical check
 passed; it is not a legal, privacy, licensing or regulatory certification.
 
-The current passport contract remains Lethe-native. Croissant/MLCommons, W3C PROV-O,
-ODRL and DUO mappings are interoperability targets, not existing conformance claims.
-See [External Dataset Acceptance](external-acceptance.md).
+The core signed Passport remains Lethe-native. JSON-LD exports are now available for
+W3C PROV-O, ODRL 2.2 and explicitly declared DUO terms. These exports are mapped
+representations of signed declarations, not independent legal certifications or a
+claim of full formal standards conformance. See [Passport standards exports](passport-standards-exports.md)
+and [External Dataset Acceptance](external-acceptance.md).

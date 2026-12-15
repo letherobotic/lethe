@@ -72,6 +72,8 @@ Supported checks:
 | `consent_obtained` | Provider declares consent obtained; this is not independent legal validation. |
 | `source_manifest_verified` | Bound source manifest is supplied and verified. |
 | `remediation_verified` | Bound remediation evidence is supplied and verified. |
+| `usage_policy_declared` | At least one structured ODRL permission, prohibition or obligation is present. |
+| `duo_terms_declared` | Explicit DUO data-use terms are present. |
 
 The evaluator returns:
 

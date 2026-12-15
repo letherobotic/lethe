@@ -197,6 +197,14 @@ lethe keygen --output-dir ./keys
 
 Lethe prompts for a passphrase and encrypts the private key. Store the private key and passphrase securely and separately.
 
+### Add structured usage declarations and export standards formats
+
+A Passport can also sign structured provider usage declarations and explicit DUO terms in the claims file. Export the resulting signed claims as PROV-O, ODRL or DUO JSON-LD with `lethe passport export`. See [standards exports](docs/passport-standards-exports.md) for the claims schema, examples and trust boundaries.
+
+```bash
+lethe passport export ./out/passport.json --format all --output ./out/standards
+```
+
 ### Create a signed passport
 
 ```bash
@@ -250,6 +258,7 @@ python -m pip install -e ".[hub,s3,timestamp]"
 | `lethe keygen` | Generate an Ed25519 key pair. |
 | `lethe passport create <dataset>` | Create a signed Dataset Passport v2, optionally binding verified remediation evidence. |
 | `lethe passport assess <passport> <dataset>` | Verify evidence and evaluate it against a buyer-defined acceptance profile. |
+| `lethe passport export <passport>` | Export signed provenance, usage-policy or DUO declarations as JSON-LD. |
 | `lethe verify <passport> <dataset>` | Verify the passport and dataset inventory. |
 | `lethe passport timestamp <passport>` | Obtain detached RFC 3161 timestamp evidence. |
 | `lethe hub download / verify` | Acquire and verify a pinned Hugging Face dataset revision. |
@@ -295,6 +304,7 @@ The product roadmap advances the workflow from detection and evidence toward sup
 - [Face detection benchmark](docs/face-detection-benchmark.md)
 - [Dataset Passport reference](docs/dataset-passport.md)
 - [External Dataset Acceptance](docs/external-acceptance.md)
+- [Passport standards exports (PROV-O, ODRL, DUO)](docs/passport-standards-exports.md)
 - [Policies and encrypted keys](docs/policies-and-keys.md)
 - [CI integration](docs/ci-integration.md)
 - [Limitations and trust model](docs/limitations.md)

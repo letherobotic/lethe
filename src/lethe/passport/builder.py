@@ -21,6 +21,7 @@ from lethe.passport.models import (
     PassportSignature,
     ProvenanceDeclarations,
     RemediationReference,
+    UsagePolicyDeclarations,
 )
 from lethe.passport.source import load_supabase_source_reference
 from lethe.scan.models import ScanReport
@@ -80,6 +81,8 @@ def create_passport(
 
     provenance = ProvenanceDeclarations()
     consent = ConsentDeclarations()
+    usage_policy = None
+    duo_terms = ()
     if claims_path is not None:
         try:
             claims = json.loads(claims_path.read_text(encoding="utf-8"))
@@ -87,6 +90,9 @@ def create_passport(
                 raise TypeError("claims root must be an object")
             provenance = ProvenanceDeclarations.model_validate(claims.get("provenance", {}))
             consent = ConsentDeclarations.model_validate(claims.get("consent", {}))
+            if "usage_policy" in claims:
+                usage_policy = UsagePolicyDeclarations.model_validate(claims["usage_policy"])
+            duo_terms = tuple(claims.get("duo_terms", ()))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError, TypeError, ValueError) as exc:
             raise PassportError("Invalid claims file") from exc
 
@@ -129,6 +135,8 @@ def create_passport(
         inspection=inspection,
         provenance=provenance,
         consent=consent,
+        usage_policy=usage_policy,
+        duo_terms=duo_terms,
     )
     private_key = load_private_key(private_key_path, password=private_key_password)
     public_key = private_key.public_key()
