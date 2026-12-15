@@ -166,8 +166,9 @@ def export_prov_o(passport: dict[str, Any]) -> dict[str, Any]:
         ])
 
     return {
-        "source_passport": passport,
+        "lethe:sourcePassport": passport,
         "@context": {
+            "lethe": "https://github.com/letherobotic/lethe#",
             "prov": PROV,
             "dcterms": DCTERMS,
             "rdfs": RDFS,
@@ -194,7 +195,7 @@ def export_odrl(passport: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("ODRL policy_id must be an absolute IRI/URI")
 
     result: dict[str, Any] = {
-        "@context": ["http://www.w3.org/ns/odrl.jsonld", {"dcterms": DCTERMS}],
+        "@context": ["http://www.w3.org/ns/odrl.jsonld", {"dcterms": DCTERMS, "lethe": "https://github.com/letherobotic/lethe#"}],
         "@type": policy.get("policy_type", "Set"),
         "uid": policy_id,
         "dcterms:source": dataset_id,
@@ -241,6 +242,7 @@ def export_duo(passport: dict[str, Any]) -> dict[str, Any]:
     return {
         "source_passport": passport,
         "@context": {
+            "lethe": "https://github.com/letherobotic/lethe#",
             "prov": PROV,
             "dcterms": DCTERMS,
             "obo": DUO,
