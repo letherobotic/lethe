@@ -271,7 +271,7 @@ python -m pip install -e ".[hub,s3,timestamp]"
 | `lethe keygen` | Generate an Ed25519 key pair. |
 | `lethe passport create <dataset>` | Create a signed Dataset Passport v2, optionally binding verified remediation evidence. |
 | `lethe passport assess <passport> <dataset>` | Verify evidence and evaluate it against a buyer-defined acceptance profile. |
-| `lethe-passport-verify verify <passport> <dataset>` | Recipient-side Passport verification with optional buyer profile and JSON report. |
+| `lethe-passport-verify <passport> <dataset>` | Recipient-side Passport verification with optional buyer profile and JSON report. |
 | `lethe passport export <passport>` | Export signed provenance, usage-policy or DUO declarations as JSON-LD. |
 | `lethe verify <passport> <dataset>` | Verify the passport and dataset inventory. |
 | `lethe passport timestamp <passport>` | Obtain detached RFC 3161 timestamp evidence. |
