@@ -74,6 +74,9 @@ and machine-readable. A passing profile means only that its configured checks pa
 It does not turn provider declarations into independently validated facts, and it
 cannot compensate for incomplete scanner coverage or unsupported modalities.
 
-Croissant/MLCommons, W3C PROV-O, ODRL and DUO interoperability mappings are planned.
-The current Lethe Passport must not be advertised as conformant to those specifications
-until exports pass their published validators and the mapping semantics have been reviewed.
+JSON-LD exports for W3C PROV-O, ODRL 2.2 and explicitly declared DUO terms are implemented.
+The current release has unit tests for its mapping structures but does not yet claim full
+formal conformance: automated validation against pinned official contexts/ontology releases,
+independent ODRL validation and DUO semantic suitability checks remain to be added. Do not
+advertise full standards conformance until those validations and recipient interoperability
+tests pass. DUO is primarily designed for human biomedical/genomics data-use conditions.
