@@ -179,6 +179,12 @@ def export_prov_o(passport: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _require_absolute_iri(value: str, field: str) -> str:
+    if not isinstance(value, str) or not urlparse(value).scheme:
+        raise ValueError(f"{field} must be an absolute IRI/URI")
+    return value
+
+
 def export_odrl(passport: dict[str, Any]) -> dict[str, Any]:
     """Export an explicitly supplied usage policy as ODRL JSON-LD."""
     payload = _payload(passport)
@@ -190,9 +196,7 @@ def export_odrl(passport: dict[str, Any]) -> dict[str, Any]:
 
     dataset_id = _dataset_iri(payload)
     policy_id = policy.get("policy_id") or f"{dataset_id}:policy:odrl"
-    parsed = urlparse(policy_id)
-    if not parsed.scheme:
-        raise ValueError("ODRL policy_id must be an absolute IRI/URI")
+    _require_absolute_iri(policy_id, "ODRL policy_id")
 
     result: dict[str, Any] = {
         "@context": ["http://www.w3.org/ns/odrl.jsonld", {"dcterms": DCTERMS, "lethe": "https://github.com/letherobotic/lethe#"}],
@@ -203,18 +207,22 @@ def export_odrl(passport: dict[str, Any]) -> dict[str, Any]:
 
     for field in ("assigner", "assignee"):
         if policy.get(field):
+            _require_absolute_iri(policy[field], f"ODRL {field}")
             result[field] = policy[field]
 
     for field in ("permissions", "prohibitions", "obligations"):
         rules = []
         for item in policy.get(field, []):
+            target = item.get("target") or dataset_id
+            _require_absolute_iri(target, "ODRL rule target")
             rule: dict[str, Any] = {
-                "target": item.get("target") or dataset_id,
+                "target": target,
                 "action": item["action"],
             }
             for party in ("assigner", "assignee"):
                 value = item.get(party) or policy.get(party)
                 if value:
+                    _require_absolute_iri(value, f"ODRL {party}")
                     rule[party] = value
             rules.append(rule)
         if rules:
