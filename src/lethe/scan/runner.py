@@ -42,7 +42,7 @@ Progress = Callable[[int, int, str], None]
 TextMode = Literal["auto", "on", "off"]
 
 
-class _EventCallbackError(Exception):
+class _EventCallbackError(OSError):
     """Raised when writing a streamed detection event fails."""
 
 
