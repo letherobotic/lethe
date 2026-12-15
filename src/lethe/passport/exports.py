@@ -8,12 +8,12 @@ from urllib.parse import urlparse
 PROV = "http://www.w3.org/ns/prov#"
 ODRL = "http://www.w3.org/ns/odrl/2/"
 DUO = "http://purl.obolibrary.org/obo/"
+DUO_RELEASE = "2021-02-23"
 DCTERMS = "http://purl.org/dc/terms/"
 RDFS = "http://www.w3.org/2000/01/rdf-schema#"
 SCHEMA = "https://schema.org/"
 
 DUO_LABELS = {
-    "DUO:0000001": "data use permission",
     "DUO:0000004": "no restriction",
     "DUO:0000006": "health or medical or biomedical research",
     "DUO:0000007": "disease specific research",
@@ -21,7 +21,6 @@ DUO_LABELS = {
     "DUO:0000012": "research specific restrictions",
     "DUO:0000015": "no general methods research",
     "DUO:0000016": "genetic studies only",
-    "DUO:0000017": "data use modifier",
     "DUO:0000018": "not for profit, non commercial use only",
     "DUO:0000019": "publication required",
     "DUO:0000020": "collaboration required",
@@ -282,6 +281,7 @@ def export_duo(passport: dict[str, Any]) -> dict[str, Any]:
         "@id": dataset_id,
         "@type": "prov:Entity",
         "dcterms:identifier": payload["passport_id"],
+        "dcterms:conformsTo": f"http://purl.obolibrary.org/obo/duo/releases/{DUO_RELEASE}/duo.owl",
         "dcterms:subject": [{"@id": f"obo:{term.replace(':', '_')}"} for term in terms],
         "dcterms:description": (
             "DUO terms explicitly declared by the provider. DUO was developed primarily "
