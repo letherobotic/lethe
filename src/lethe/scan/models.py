@@ -190,7 +190,7 @@ class EventJsonlExport(StrictModel):
 
 
 class ScanReport(StrictModel):
-    schema_version: Literal["0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0"] = "0.6.0"
+    schema_version: Literal["0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0", "0.7.0"] = "0.7.0"
     report_id: str
     created_at: str
     lethe_version: str
