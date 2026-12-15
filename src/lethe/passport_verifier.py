@@ -2,7 +2,7 @@
 
 This entry point lets a recipient verify a Passport without invoking the
 dataset inspection, scanning, remediation, or Passport creation commands.
-It uses the same audited verification primitives shipped by the Lethe package.
+It uses the same verification primitives shipped by the Lethe package.
 """
 
 import json
@@ -11,7 +11,7 @@ from pathlib import Path
 import typer
 
 from lethe.passport.acceptance import evaluate_acceptance
-from lethe.passport.verifier import verify_passport
+from lethe.passport.verifier import verify_passport_data
 
 app = typer.Typer(
     name="lethe-passport-verify",
@@ -29,7 +29,7 @@ def verify(
         "--pubkey",
         "-k",
         help="Trusted Ed25519 public key obtained independently from the signer.",
-    ),  # noqa: B008
+    ),
     profile_file: Path | None = typer.Option(  # noqa: B008
         None,
         "--profile",
@@ -60,14 +60,20 @@ def verify(
 ) -> None:
     """Verify signature, dataset integrity and optional buyer requirements."""
     try:
-        verification = verify_passport(
-            passport_file,
-            dataset,
-            public_key,
-            report_path=report_file,
-            source_manifest_path=source_manifest,
-            remediation_output_dir=remediation_dir,
-        )
+        try:
+            passport_data = json.loads(passport_file.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            passport_data = None
+            verification = {"status": "INVALID_PASSPORT", "message": str(exc)}
+        else:
+            verification = verify_passport_data(
+                passport_data,
+                dataset,
+                public_key,
+                report_path=report_file,
+                source_manifest_path=source_manifest,
+                remediation_output_dir=remediation_dir,
+            )
 
         acceptance = None
         if profile_file is not None:
@@ -76,7 +82,7 @@ def verify(
                 raise ValueError("Acceptance profile root must be a JSON object.")
             if verification.get("status") == "INTACT":
                 acceptance = evaluate_acceptance(
-                    {"payload": _read_passport_payload(passport_file)},
+                    passport_data,
                     verification,
                     profile,
                 )
@@ -122,14 +128,6 @@ def verify(
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError) as exc:
         typer.echo(f"Verification could not be completed: {exc}", err=True)
         raise typer.Exit(code=2) from exc
-
-
-def _read_passport_payload(passport_file: Path) -> dict:
-    """Read the payload for policy evaluation; cryptographic verification happens first."""
-    passport = json.loads(passport_file.read_text(encoding="utf-8"))
-    if not isinstance(passport, dict) or not isinstance(passport.get("payload"), dict):
-        raise ValueError("Passport must contain a JSON payload object.")
-    return passport["payload"]
 
 
 if __name__ == "__main__":
