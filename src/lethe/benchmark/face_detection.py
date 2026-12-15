@@ -85,9 +85,11 @@ def evaluate(report: dict[str, Any], annotations: dict[str, Any], iou_threshold:
         if not isinstance(frame, dict):
             raise ValueError(f"frames[{index}] must be an object")
         video = frame.get("video")
-        if not isinstance(video, str) or not video or video.startswith(("/", "\\")) or ".." in Path(video).parts:
+        if not isinstance(video, str) or not video:
             raise ValueError(f"frames[{index}].video must be a safe dataset-relative path")
         video = video.replace("\\", "/")
+        if video.startswith("/") or ":" in video or ".." in Path(video).parts:
+            raise ValueError(f"frames[{index}].video must be a safe dataset-relative path")
         frame_index = frame.get("frame_index")
         if isinstance(frame_index, bool) or not isinstance(frame_index, int) or frame_index < 0:
             raise ValueError(f"frames[{index}].frame_index must be a non-negative integer")
@@ -117,19 +119,32 @@ def evaluate(report: dict[str, Any], annotations: dict[str, Any], iou_threshold:
     counts: dict[str, list[int]] = {scenario: [0, 0, 0] for scenario in SCENARIOS}
     for key, (scenario, expected) in truth.items():
         found = predictions.get(key, [])
-        candidates = sorted(
-            ((_iou(pred, actual), pi, gi) for pi, pred in enumerate(found) for gi, actual in enumerate(expected)),
-            reverse=True,
-        )
-        used_pred: set[int] = set()
-        used_truth: set[int] = set()
-        for overlap, pi, gi in candidates:
-            if overlap < threshold:
-                break
-            if pi not in used_pred and gi not in used_truth:
-                used_pred.add(pi)
-                used_truth.add(gi)
-        tp = len(used_pred)
+        # Maximum-cardinality bipartite matching avoids greedy IoU assignments
+        # that can incorrectly leave a second valid face unmatched.
+        edges = [
+            sorted(
+                (( _iou(pred, actual), gi) for gi, actual in enumerate(expected)),
+                reverse=True,
+            )
+            for pred in found
+        ]
+        edges = [[gi for overlap, gi in row if overlap >= threshold] for row in edges]
+        matched_prediction_by_truth: dict[int, int] = {}
+
+        def assign(pi: int, visited: set[int]) -> bool:
+            for gi in edges[pi]:
+                if gi in visited:
+                    continue
+                visited.add(gi)
+                previous = matched_prediction_by_truth.get(gi)
+                if previous is None or assign(previous, visited):
+                    matched_prediction_by_truth[gi] = pi
+                    return True
+            return False
+
+        for pi in range(len(found)):
+            assign(pi, set())
+        tp = len(matched_prediction_by_truth)
         bucket = counts[scenario]
         bucket[0] += tp
         bucket[1] += len(found) - tp
