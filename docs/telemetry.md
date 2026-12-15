@@ -25,7 +25,7 @@ Telemetry is opt-in and can be disabled at any time:
 
 Disabling removes the local telemetry configuration. No further events are sent. Network failures never interrupt LETHE commands.
 
-The endpoint and publishable/anon key are public client configuration, not secrets. Never place a Supabase service-role key in the CLI, repository, or user machine. The service-role key belongs only in Supabase Edge Function secrets.
+The endpoint and publishable/anon key are public client configuration, not secrets. The Edge Function must be deployed with `--no-verify-jwt`; it performs its own API-key check. Never use a service-role key as the CLI key. Never place a Supabase service-role key in the CLI, repository, or user machine. The service-role key belongs only in Supabase Edge Function secrets.
 
 ## Backend deployment
 
@@ -35,7 +35,7 @@ The endpoint and publishable/anon key are public client configuration, not secre
    - `SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `TELEMETRY_HASH_SECRET` (a random secret of at least 32 characters)
-3. Deploy `supabase/functions/telemetry-ingest`.
+3. Deploy the function with JWT verification disabled at the Supabase gateway because the function validates the public API key itself: `supabase functions deploy telemetry-ingest --no-verify-jwt`.
 4. Configure the CLI with the project URL, function endpoint, and publishable/anon key.
 
 The database has RLS enabled and no anon/authenticated table policies. Only the Edge Function's service role can insert events.
