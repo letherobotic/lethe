@@ -20,3 +20,5 @@ alter table public.telemetry_events enable row level security;
 -- No anon/authenticated policies: clients cannot read or write this table.
 revoke all on public.telemetry_events from anon, authenticated;
 grant all on public.telemetry_events to service_role;
+
+grant usage, select on sequence public.telemetry_events_id_seq to service_role;
