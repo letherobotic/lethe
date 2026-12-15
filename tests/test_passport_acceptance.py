@@ -55,3 +55,13 @@ def test_unknown_profile_check_is_rejected():
     with pytest.raises(ValueError, match="Unsupported acceptance checks"):
         evaluate_acceptance(_passport(), {"status": "INTACT"},
                              _profile(["legal_compliance_certified"]))
+
+
+def test_cryptographic_baseline_cannot_be_omitted_from_profile():
+    result = evaluate_acceptance(
+        _passport(), {"status": "SIGNATURE_INVALID"},
+        _profile(["inspection_complete"]),
+    )
+    assert result["decision"] == "REJECTED"
+    assert result["checks"][0]["check"] == "passport_signature_and_inventory"
+    assert result["checks"][0]["status"] == "FAIL"
