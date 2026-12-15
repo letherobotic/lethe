@@ -219,6 +219,17 @@ lethe verify ./out/passport.json ./path/to/dataset --pubkey ./keys/lethe-ed25519
 
 Verification checks the signature against the public key supplied by the verifier and compares the current dataset inventory with the signed inventory. Consent and provenance fields are provider declarations: Lethe records and signs those statements but does not independently establish that consent was obtained, informed, legally valid or applicable to a particular use.
 
+### Verify as an independent recipient
+
+Recipients can install the lightweight verification entry point and check a signed Passport without using Lethe's scanning, remediation or Passport-creation commands:
+
+```bash
+python -m pip install "lethe-dataset"
+lethe-passport-verify verify ./out/passport.json ./path/to/dataset --pubkey ./trusted-public.pem
+```
+
+Add `--profile ./buyer-profile.json` to evaluate the evidence against buyer requirements, and `--output ./verification.json` to save a machine-readable report. The public key must be obtained independently. This standalone command currently reuses Lethe's verification implementation; it is not yet a separately maintained, implementation-independent verifier. See [Passport Verifier](docs/passport-verifier.md).
+
 ### Evaluate against an external buyer's requirements
 
 A buyer can define a versioned JSON acceptance profile and run `lethe passport assess`. The evaluator reports `ACCEPTED`, `REVIEW_REQUIRED` or `REJECTED` based only on the checks the buyer selected. This is a technical evidence decision, not a universal compliance certificate. See [External Dataset Acceptance](docs/external-acceptance.md) for the profile format, supported checks and trust boundaries.
@@ -258,6 +269,7 @@ python -m pip install -e ".[hub,s3,timestamp]"
 | `lethe keygen` | Generate an Ed25519 key pair. |
 | `lethe passport create <dataset>` | Create a signed Dataset Passport v2, optionally binding verified remediation evidence. |
 | `lethe passport assess <passport> <dataset>` | Verify evidence and evaluate it against a buyer-defined acceptance profile. |
+| `lethe-passport-verify verify <passport> <dataset>` | Recipient-side Passport verification with optional buyer profile and JSON report. |
 | `lethe passport export <passport>` | Export signed provenance, usage-policy or DUO declarations as JSON-LD. |
 | `lethe verify <passport> <dataset>` | Verify the passport and dataset inventory. |
 | `lethe passport timestamp <passport>` | Obtain detached RFC 3161 timestamp evidence. |
@@ -304,6 +316,7 @@ The product roadmap advances the workflow from detection and evidence toward sup
 - [Face detection benchmark](docs/face-detection-benchmark.md)
 - [Dataset Passport reference](docs/dataset-passport.md)
 - [External Dataset Acceptance](docs/external-acceptance.md)
+- [Standalone Passport Verifier](docs/passport-verifier.md)
 - [Passport standards exports (PROV-O, ODRL, DUO)](docs/passport-standards-exports.md)
 - [Policies and encrypted keys](docs/policies-and-keys.md)
 - [CI integration](docs/ci-integration.md)
