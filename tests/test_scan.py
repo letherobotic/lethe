@@ -452,6 +452,7 @@ def test_sensitive_text_pattern_is_a_sensitive_finding() -> None:
 
     assert summarize((video,), scanners).overall == "findings_detected"
 
+
 def test_scan_streams_all_events_beyond_per_video_and_report_bounds(tmp_path: Path) -> None:
     from lethe.scan.faces import FaceDetection
 
@@ -477,3 +478,15 @@ def test_scan_streams_all_events_beyond_per_video_and_report_bounds(tmp_path: Pa
     assert len(report.events) == 10_000
     assert report.events_truncated is True
     assert report.videos[0].total_face_detections == 12_000
+
+
+
+def test_event_stream_write_error_aborts_scan(tmp_path: Path) -> None:
+    root = make_folder(tmp_path / "event-stream-error")
+    write_video(root / "clip.mp4")
+
+    def broken_writer(_event: Any) -> None:
+        raise OSError("disk full")
+
+    with pytest.raises(OSError, match="Detection event export failed"):
+        run_scan(root, face_detector=FakeDetector(0), event_callback=broken_writer)
