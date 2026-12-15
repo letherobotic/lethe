@@ -152,7 +152,7 @@ def passport_create(
     private_key: Path = typer.Option(..., "--private-key", "-k"),  # noqa: B008
     output: Path = typer.Option(Path("lethe-passport.json"), "--output", "-o"),  # noqa: B008
     report: Path | None = typer.Option(None, "--report", help="Optional existing inspection report to hash."),  # noqa: B008
-    claims: Path | None = typer.Option(None, "--claims", help="Optional JSON file with provenance and consent declarations."),  # noqa: B008
+    claims: Path | None = typer.Option(None, "--claims", help="Optional JSON file with provenance, consent, ODRL and DUO declarations."),  # noqa: B008
     password_file: Path | None = typer.Option(None, "--password-file", help="Read private-key passphrase from a protected file."),  # noqa: B008
     source_manifest: Path | None = typer.Option(None, "--source-manifest", help="Bind a detached Supabase source manifest into the signed passport."),  # noqa: B008
     remediation_dir: Path | None = typer.Option(None, "--remediation-dir", help="Bind verified remediation output into Dataset Passport v2."),  # noqa: B008
@@ -211,8 +211,13 @@ def passport_assess(
 @passport_app.command("export")
 def passport_export(
     passport_file: Path,
-    format: Literal["prov-o", "odrl", "duo", "all"] = typer.Option(..., "--format", help="Standards representation to export."),
-    output: Path = typer.Option(Path("lethe-export.jsonld"), "--output", "-o", help="Output file, or output directory when --format all."),
+    format: Literal["prov-o", "odrl", "duo", "all"] = typer.Option(
+        ..., "--format", help="Standards representation to export."
+    ),
+    output: Path = typer.Option(
+        Path("lethe-export.jsonld"), "--output", "-o",
+        help="Output file, or output directory when --format all.",
+    ),
 ) -> None:
     """Export signed passport declarations as PROV-O, ODRL or DUO JSON-LD."""
     from lethe.passport.exports import export_all, export_duo, export_odrl, export_prov_o
