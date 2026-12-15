@@ -14,6 +14,8 @@ CHECKS = {
     "consent_obtained",
     "source_manifest_verified",
     "remediation_verified",
+    "usage_policy_declared",
+    "duo_terms_declared",
 }
 
 
@@ -87,6 +89,13 @@ def evaluate_acceptance(
                 return "UNKNOWN", "No source manifest is bound into the passport."
             passed = verification.get("source_manifest_verified") is True
             return ("PASS" if passed else "FAIL", "The bound source manifest was verified." if passed else "The required source manifest was not verified.")
+        if check_id == "usage_policy_declared":
+            rules = (payload.get("usage_policy") or {})
+            passed = any(rules.get(key) for key in ("permissions", "prohibitions", "obligations"))
+            return ("PASS" if passed else "UNKNOWN", "A structured ODRL usage policy is declared." if passed else "No structured ODRL usage policy is declared.")
+        if check_id == "duo_terms_declared":
+            passed = bool(payload.get("duo_terms"))
+            return ("PASS" if passed else "UNKNOWN", "Explicit DUO data-use terms are declared." if passed else "No DUO data-use terms are declared.")
         if check_id == "remediation_verified":
             if remediation is None:
                 return "UNKNOWN", "No remediation evidence is bound into the passport."
