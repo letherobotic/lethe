@@ -268,6 +268,13 @@ def scan(
             path = target.expanduser().resolve()
             if path == resolved or resolved in path.parents:
                 raise PassportError("Report outputs must be outside the dataset directory")
+        output_paths = [
+            target.expanduser().resolve()
+            for target in (output, markdown, html_output, events_jsonl)
+            if target is not None
+        ]
+        if len(output_paths) != len(set(output_paths)):
+            raise ValueError("Report, Markdown, HTML, and JSONL outputs must use different paths.")
         policy = SamplingPolicy(
             interval_seconds=interval,
             min_frames_per_video=min(3, max_frames),
