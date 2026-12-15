@@ -236,7 +236,7 @@ def passport_export(
             for name, document in exported.items():
                 target = output / f"lethe-{name}.jsonld"
                 target.write_text(
-                    json.dumps(document, indent=2, ensure_ascii=False) + "\\n",
+                    json.dumps(document, indent=2, ensure_ascii=False) + "\n",
                     encoding="utf-8",
                 )
                 typer.echo(f"{name}: {target}")
@@ -244,7 +244,7 @@ def passport_export(
             document = exporters[format](passport)
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_text(
-                json.dumps(document, indent=2, ensure_ascii=False) + "\\n",
+                json.dumps(document, indent=2, ensure_ascii=False) + "\n",
                 encoding="utf-8",
             )
             typer.echo(f"Exported {format}: {output}")
