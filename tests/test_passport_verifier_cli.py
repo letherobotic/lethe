@@ -43,7 +43,7 @@ def test_standalone_verifier_accepts_intact_passport(tmp_path: Path) -> None:
     passport, dataset, public_key = _signed_passport(tmp_path)
     result = CliRunner().invoke(
         app,
-        ["verify", str(passport), str(dataset), "--pubkey", str(public_key)],
+        [str(passport), str(dataset), "--pubkey", str(public_key)],
     )
     assert result.exit_code == 0
     report = json.loads(result.stdout)
@@ -82,7 +82,6 @@ def test_standalone_verifier_applies_buyer_profile_and_writes_report(tmp_path: P
     result = CliRunner().invoke(
         app,
         [
-            "verify",
             str(passport),
             str(dataset),
             "--pubkey",
