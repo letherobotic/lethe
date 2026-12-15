@@ -27,7 +27,7 @@ The recipient needs:
 - any detached evidence files explicitly bound by the Passport.
 
 ```bash
-lethe-passport-verify verify ./passport.json ./dataset \
+lethe-passport-verify ./passport.json ./dataset \
   --pubkey ./trusted-signer-public.pem
 ```
 
