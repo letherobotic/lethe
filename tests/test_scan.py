@@ -388,3 +388,66 @@ def test_all_frames_scans_every_decodable_frame_with_each_enabled_scanner(
     assert report.summary.face_frame_coverage == 1.0
     assert report.summary.quality_frame_coverage == 1.0
     assert report.summary.text_frame_coverage == 1.0
+
+
+def test_audio_stream_and_ordinary_text_are_not_sensitive_findings() -> None:
+    from lethe.scan.models import ScannerResult, VideoResult, summarize
+
+    video = VideoResult(
+        path_id="a" * 64,
+        readable=True,
+        sampling_complete=True,
+        planned_sample_count=1,
+        face_frames_examined=1,
+        quality_frames_examined=1,
+        frame_count=1,
+        sampled_frame_indices=(0,),
+        has_audio=True,
+        face_outcome="no_detection_in_sample",
+        text_outcome="text_detected",
+        text_frames_examined=1,
+        frames_with_text=1,
+        text_pattern_counts={},
+    )
+    scanners = (
+        ScannerResult(name="face-detection", version="test", status="completed"),
+        ScannerResult(name="container-metadata", version="test", status="completed"),
+        ScannerResult(name="frame-quality", version="test", status="completed"),
+        ScannerResult(name="ocr-text", version="test", status="completed"),
+    )
+
+    summary = summarize((video,), scanners)
+
+    assert summary.videos_with_audio == 1
+    assert summary.videos_with_text == 1
+    assert summary.videos_with_sensitive_text == 0
+    assert summary.overall == "no_detections_in_sample"
+    assert summary.complete is True
+
+
+def test_sensitive_text_pattern_is_a_sensitive_finding() -> None:
+    from lethe.scan.models import ScannerResult, VideoResult, summarize
+
+    video = VideoResult(
+        path_id="b" * 64,
+        readable=True,
+        sampling_complete=True,
+        planned_sample_count=1,
+        face_frames_examined=1,
+        quality_frames_examined=1,
+        frame_count=1,
+        sampled_frame_indices=(0,),
+        face_outcome="no_detection_in_sample",
+        text_outcome="text_detected",
+        text_frames_examined=1,
+        frames_with_text=1,
+        text_pattern_counts={"email": 1},
+    )
+    scanners = (
+        ScannerResult(name="face-detection", version="test", status="completed"),
+        ScannerResult(name="container-metadata", version="test", status="completed"),
+        ScannerResult(name="frame-quality", version="test", status="completed"),
+        ScannerResult(name="ocr-text", version="test", status="completed"),
+    )
+
+    assert summarize((video,), scanners).overall == "findings_detected"
