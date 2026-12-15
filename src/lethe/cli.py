@@ -7,7 +7,7 @@ from typing import Literal
 
 import typer
 
-from lethe import __version__
+from lethe import __version__, telemetry
 from lethe.core.errors import LetheError, PassportError
 from lethe.crypto.signing import generate_keypair
 from lethe.dataset import detect_dataset
@@ -20,7 +20,6 @@ from lethe.scan import SamplingPolicy, ScanReport, render_html, render_markdown,
 from lethe.scan.assessment import render_assessment_html
 from lethe.scan.faces import YUNET_MODEL_SHA256, download_yunet_model
 from lethe.studio import build_studio
-from lethe import telemetry
 from lethe.verification import verify_remediation
 
 app = typer.Typer(
