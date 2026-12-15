@@ -7,7 +7,7 @@ from typing import Literal
 
 import typer
 
-from lethe import __version__
+from lethe import __version__, telemetry
 from lethe.core.errors import LetheError, PassportError
 from lethe.crypto.signing import generate_keypair
 from lethe.dataset import detect_dataset
@@ -32,11 +32,52 @@ model_app = typer.Typer(help="Download and manage optional, checksum-verified de
 hub_app = typer.Typer(help="Download and verify datasets from Hugging Face Hub.")
 s3_app = typer.Typer(help="Download and verify version-pinned S3 datasets.")
 supabase_app = typer.Typer(help="Download and verify version-pinned Supabase Storage datasets.")
+telemetry_app = typer.Typer(help="Manage optional, privacy-preserving usage telemetry.")
 app.add_typer(passport_app, name="passport")
 app.add_typer(model_app, name="model")
 app.add_typer(hub_app, name="hub")
 app.add_typer(s3_app, name="s3")
 app.add_typer(supabase_app, name="supabase")
+app.add_typer(telemetry_app, name="telemetry")
+
+
+@app.callback()
+def telemetry_hook(ctx: typer.Context) -> None:
+    """Send a minimal command event only when the user has opted in."""
+    if ctx.invoked_subcommand and ctx.invoked_subcommand != "telemetry":
+        telemetry.emit("command_invoked", ctx.invoked_subcommand)
+
+
+@telemetry_app.command("enable")
+def telemetry_enable(
+    endpoint: str = typer.Option(..., "--endpoint", help="Supabase telemetry Edge Function HTTPS URL."),
+    anon_key: str = typer.Option(..., "--anon-key", help="Supabase publishable/anon key; never use the service-role key."),
+    confirm: bool = typer.Option(False, "--confirm", help="Confirm that you have read docs/telemetry.md and agree to opt in."),
+) -> None:
+    """Explicitly enable anonymous, minimal usage telemetry."""
+    if not confirm:
+        typer.echo("Read docs/telemetry.md, then repeat with --confirm to enable telemetry.", err=True)
+        raise typer.Exit(code=2)
+    try:
+        path = telemetry.enable(endpoint, anon_key)
+    except (OSError, ValueError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(f"Telemetry enabled. Local configuration: {path}")
+    typer.echo("You can disable it at any time with: lethe telemetry disable")
+
+
+@telemetry_app.command("disable")
+def telemetry_disable() -> None:
+    """Disable telemetry and remove its local configuration."""
+    removed = telemetry.disable()
+    typer.echo("Telemetry disabled." if removed else "Telemetry was already disabled.")
+
+
+@telemetry_app.command("status")
+def telemetry_status() -> None:
+    """Show whether optional telemetry is enabled on this installation."""
+    typer.echo("enabled" if telemetry.status() else "disabled")
 
 
 @app.command()

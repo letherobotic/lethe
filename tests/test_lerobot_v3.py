@@ -76,7 +76,16 @@ def test_inventory_rejects_symlinks(tmp_path: Path) -> None:
     root = make_lerobot_dataset(tmp_path / "dataset")
     target = tmp_path / "outside.txt"
     target.write_text("outside")
-    (root / "escape.txt").symlink_to(target)
+    link = root / "escape.txt"
+    try:
+        link.symlink_to(target)
+    except OSError as exc:
+        # Windows may deny symlink creation when the process lacks the
+        # required privilege or Developer Mode is disabled. In that case
+        # the security assertion cannot run on this host.
+        if getattr(exc, "winerror", None) == 1314:
+            pytest.skip("Windows symlink creation requires the SeCreateSymbolicLinkPrivilege")
+        raise
     with pytest.raises(UnsafeDatasetError, match="Symlinks are not allowed"):
         build_inventory(root)
 
