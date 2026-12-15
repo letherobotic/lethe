@@ -81,7 +81,7 @@ def test_scan_emits_timestamped_face_and_sensitive_text_events(tmp_path: Path) -
         ocr_max_frames=1,
     )
 
-    assert report.schema_version == "0.6.0"
+    assert report.schema_version == "0.7.0"
     assert len(report.events) >= 2
     face_event = next(event for event in report.events if event.category == "face")
     text_event = next(event for event in report.events if event.category == "sensitive_text")
