@@ -290,21 +290,22 @@ def scan(
             event_digest = hashlib.sha256()
             event_count = 0
 
-            def write_event(event: Any) -> None:
-                nonlocal event_count
-                line = (event.model_dump_json() + "\\n").encode("utf-8")
-                with temporary_events.open("ab") as stream:
-                    stream.write(line)
-                event_digest.update(line)
-                event_count += 1
-
             try:
-                report = run_scan(
-                    dataset, policy=policy, faces=faces, metadata=metadata, face_model=face_model,
-                    face_model_path=face_model_path, progress=progress, tabular=tabular,
-                    robust=robust, text=ocr, ocr_max_frames=ocr_max_frames,
-                    event_callback=write_event,
-                )
+                with temporary_events.open("wb") as stream:
+                    def write_event(event: Any) -> None:
+                        nonlocal event_count
+                        line = (event.model_dump_json() + "\\n").encode("utf-8")
+                        stream.write(line)
+                        event_digest.update(line)
+                        event_count += 1
+
+                    report = run_scan(
+                        dataset, policy=policy, faces=faces, metadata=metadata, face_model=face_model,
+                        face_model_path=face_model_path, progress=progress, tabular=tabular,
+                        robust=robust, text=ocr, ocr_max_frames=ocr_max_frames,
+                        event_callback=write_event,
+                    )
+                    stream.flush()
                 temporary_events.replace(events_jsonl)
             except Exception:
                 temporary_events.unlink(missing_ok=True)
