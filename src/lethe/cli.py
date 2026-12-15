@@ -230,7 +230,9 @@ def passport_verify_timestamp(
 def scan(
     dataset: Path,
     output: Path = typer.Option(Path("lethe-report.json"), "--output", "-o"),  # noqa: B008
-    events_jsonl: Path | None = typer.Option(None, "--events-jsonl", help="Stream every detection event to a complete JSONL sidecar."),  # noqa: B008
+    events_jsonl: Path | None = typer.Option(
+        None, "--events-jsonl", help="Stream every detection event to a complete JSONL sidecar."
+    ),  # noqa: B008
     markdown: Path | None = typer.Option(None, "--markdown", help="Also write a Markdown report."),  # noqa: B008
     interval: float = typer.Option(2.0, "--interval", help="Seconds between sampled frames."),
     max_frames: int = typer.Option(30, "--max-frames", help="Maximum sampled frames per video."),
@@ -307,9 +309,17 @@ def scan(
                         event_count += 1
 
                     report = run_scan(
-                        dataset, policy=policy, faces=faces, metadata=metadata, face_model=face_model,
-                        face_model_path=face_model_path, progress=progress, tabular=tabular,
-                        robust=robust, text=ocr, ocr_max_frames=ocr_max_frames,
+                        dataset,
+                        policy=policy,
+                        faces=faces,
+                        metadata=metadata,
+                        face_model=face_model,
+                        face_model_path=face_model_path,
+                        progress=progress,
+                        tabular=tabular,
+                        robust=robust,
+                        text=ocr,
+                        ocr_max_frames=ocr_max_frames,
                         event_callback=write_event,
                     )
                     stream.flush()
