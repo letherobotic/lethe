@@ -482,6 +482,12 @@ def test_scan_streams_all_events_beyond_per_video_and_report_bounds(tmp_path: Pa
 
 
 def test_event_stream_write_error_aborts_scan(tmp_path: Path) -> None:
+    from lethe.scan.faces import FaceDetection
+
+    class OneFaceDetector(FakeDetector):
+        def detect_faces(self, _frame: Any) -> tuple[FaceDetection, ...]:
+            return (FaceDetection(10.0, 10.0, 20.0, 20.0, 0.9),)
+
     root = make_folder(tmp_path / "event-stream-error")
     write_video(root / "clip.mp4")
 
@@ -489,4 +495,4 @@ def test_event_stream_write_error_aborts_scan(tmp_path: Path) -> None:
         raise OSError("disk full")
 
     with pytest.raises(OSError, match="Detection event export failed"):
-        run_scan(root, face_detector=FakeDetector(0), event_callback=broken_writer)
+        run_scan(root, face_detector=OneFaceDetector(0), event_callback=broken_writer)
