@@ -1,4 +1,4 @@
-# Scan Report v0.5.0
+# Scan Report v0.7.0
 
 See [Detection Events](detection-events.md) for the event contract, coordinate semantics, privacy properties and resource bounds.
 
@@ -7,12 +7,32 @@ Produced by Lethe scan. The report records what was inspected and what was found
 ## Stored data and privacy
 
 The report stores counts, frame indices, durations, stream facts, metadata tag key names,
-a salted path identifier for each video, an inventory digest and bounded frame-local detection events. Events contain bounding boxes and pattern labels only; recognized OCR text and raw paths are not stored. It does not store raw
+a salted path identifier for each video, an inventory digest and up to 10,000 embedded frame-local detection events. Events contain bounding boxes and pattern labels only; recognized OCR text and raw paths are not stored. It does not store raw
 dataset paths, frames, face crops, embeddings, transcripts, or metadata tag values.
 
 Path identifiers are pseudonyms, not anonymization. The salt is included so the passport
 verifier can recompute identifiers; a party with the salt may guess common relative paths.
 Do not publish reports if even this metadata is sensitive.
+
+
+## Detection event storage and JSONL export
+
+The Scan Report embeds at most 10,000 valid detection events to keep the main JSON document
+bounded. `events_total_count` records the total valid events observed, and
+`events_truncated` indicates whether the embedded list reached its limit. This limit applies
+to the report payload, not to frame decoding or detector execution.
+
+For large datasets, `lethe scan --events-jsonl path/to/events.jsonl` writes every valid
+detection event incrementally to a separate JSON Lines file. Each line is one
+`DetectionEvent`. The report records the sidecar file name, event count and SHA-256 digest
+under `events_jsonl_export`. See [large scans and JSONL exports](large-scan-events.md)
+for usage and verification.
+
+A complete JSONL export means all valid events emitted by enabled scanners during that run
+were written. It does not mean every sensitive item in the dataset was detected. Sampling,
+scanner coverage, decoder completeness, frame quality and dataset stability remain separate
+limitations. Remediation still requires a complete embedded event list; JSONL is currently
+an evidence/export format, not a remediation input.
 
 ## Binding to a dataset
 
