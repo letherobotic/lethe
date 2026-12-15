@@ -81,7 +81,7 @@ def test_matching_maximizes_valid_one_to_one_pairs():
             {"category": "face", "path_id": path_id, "frame_index": 4,
              "bounding_box": {"x": 0, "y": 0, "width": 10, "height": 10}},
             {"category": "face", "path_id": path_id, "frame_index": 4,
-             "bounding_box": {"x": -1, "y": 0, "width": 10, "height": 10}},
+             "bounding_box": {"x": 0, "y": 2, "width": 10, "height": 10}},
         ],
     }
     annotations = {"frames": [
