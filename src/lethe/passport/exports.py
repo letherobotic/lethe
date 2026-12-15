@@ -169,14 +169,20 @@ def export_prov_o(passport: dict[str, Any]) -> dict[str, Any]:
         "lethe:sourcePassport": passport,
         "@context": {
             "lethe": "https://github.com/letherobotic/lethe#",
-            "lethe:sourcePassport": {"@id": "https://github.com/letherobotic/lethe#sourcePassport", "@type": "@json"},
+            "lethe:sourcePassport": {
+                "@id": "https://github.com/letherobotic/lethe#sourcePassport",
+                "@type": "@json",
+            },
             "prov": PROV,
             "dcterms": DCTERMS,
             "rdfs": RDFS,
             "schema": SCHEMA,
         },
         "@graph": graph,
-        "note": "PROV-O relations are mapped from signed passport declarations and recorded evidence. A valid passport signature does not independently prove the truth of provider claims.",
+        "note": (
+            "PROV-O relations are mapped from signed passport declarations and recorded "
+            "evidence. A valid passport signature does not independently prove provider claims."
+        ),
     }
 
 
@@ -200,7 +206,17 @@ def export_odrl(passport: dict[str, Any]) -> dict[str, Any]:
     _require_absolute_iri(policy_id, "ODRL policy_id")
 
     result: dict[str, Any] = {
-        "@context": ["http://www.w3.org/ns/odrl.jsonld", {"dcterms": DCTERMS, "lethe": "https://github.com/letherobotic/lethe#", "lethe:sourcePassport": {"@id": "https://github.com/letherobotic/lethe#sourcePassport", "@type": "@json"}}],
+        "@context": [
+            "http://www.w3.org/ns/odrl.jsonld",
+            {
+                "dcterms": DCTERMS,
+                "lethe": "https://github.com/letherobotic/lethe#",
+                "lethe:sourcePassport": {
+                    "@id": "https://github.com/letherobotic/lethe#sourcePassport",
+                    "@type": "@json",
+                },
+            },
+        ],
         "@type": policy.get("policy_type", "Set"),
         "uid": policy_id,
         "dcterms:source": dataset_id,
@@ -231,9 +247,10 @@ def export_odrl(passport: dict[str, Any]) -> dict[str, Any]:
 
     result["dcterms:description"] = (
         "ODRL policy exported from provider-supplied declarations in a signed Lethe Passport. "
-        "This export represents declared usage terms; it does not establish legal authority or enforce the policy."
+        "This export represents declared usage terms; it does not establish legal authority "
+        "or enforce the policy."
     )
-    result["source_passport"] = passport
+    result["lethe:sourcePassport"] = passport
     return result
 
 
@@ -249,9 +266,13 @@ def export_duo(passport: dict[str, Any]) -> dict[str, Any]:
 
     dataset_id = _dataset_iri(payload)
     return {
-        "source_passport": passport,
+        "lethe:sourcePassport": passport,
         "@context": {
             "lethe": "https://github.com/letherobotic/lethe#",
+            "lethe:sourcePassport": {
+                "@id": "https://github.com/letherobotic/lethe#sourcePassport",
+                "@type": "@json",
+            },
             "prov": PROV,
             "dcterms": DCTERMS,
             "obo": DUO,
