@@ -322,6 +322,8 @@ def scan(
                         ocr_max_frames=ocr_max_frames,
                         event_callback=write_event,
                     )
+                    if report.events_total_count != event_count:
+                        raise OSError("JSONL event count does not match the scan report.")
                     stream.flush()
                 temporary_events.replace(events_jsonl)
             except Exception:
