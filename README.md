@@ -44,6 +44,8 @@ The goal is simple:
 
 > **Turn robotics datasets into inspectable, traceable and verifiable assets.**
 
+Lethe's Dataset Passport is designed to make that evidence portable to external data buyers. It binds a specific dataset revision to cryptographic integrity evidence and declarations, then lets recipients verify the evidence and evaluate it against their own intake requirements. The passport does not itself grant legal compliance or guarantee acceptance; it makes the evidence independently checkable.
+
 ## Why Lethe
 
 Physical AI creates a new data infrastructure challenge.
@@ -207,7 +209,11 @@ lethe passport create ./path/to/dataset --private-key ./keys/lethe-ed25519-priva
 lethe verify ./out/passport.json ./path/to/dataset --pubkey ./keys/lethe-ed25519-public.pem --report ./out/report.json
 ```
 
-Verification checks the signature against the public key supplied by the verifier and compares the current dataset inventory with the signed inventory. Consent and provenance fields are provider declarations: Lethe records and signs those statements but does not independently establish that consent was obtained, informed, legally valid or applicable to a particular use. A passport is cryptographic evidence of a specific dataset and inspection record; it gives teams a verifiable technical foundation for their own data-governance processes.
+Verification checks the signature against the public key supplied by the verifier and compares the current dataset inventory with the signed inventory. Consent and provenance fields are provider declarations: Lethe records and signs those statements but does not independently establish that consent was obtained, informed, legally valid or applicable to a particular use.
+
+### Evaluate against an external buyer's requirements
+
+A buyer can define a versioned JSON acceptance profile and run `lethe passport assess`. The evaluator reports `ACCEPTED`, `REVIEW_REQUIRED` or `REJECTED` based only on the checks the buyer selected. This is a technical evidence decision, not a universal compliance certificate. See [External Dataset Acceptance](docs/external-acceptance.md) for the profile format, supported checks and trust boundaries.
 
 ## Install optional integrations
 
@@ -243,6 +249,7 @@ python -m pip install -e ".[hub,s3,timestamp]"
 | `lethe assessment <report.json>` | Generate a recipient-specific assessment page. |
 | `lethe keygen` | Generate an Ed25519 key pair. |
 | `lethe passport create <dataset>` | Create a signed Dataset Passport v2, optionally binding verified remediation evidence. |
+| `lethe passport assess <passport> <dataset>` | Verify evidence and evaluate it against a buyer-defined acceptance profile. |
 | `lethe verify <passport> <dataset>` | Verify the passport and dataset inventory. |
 | `lethe passport timestamp <passport>` | Obtain detached RFC 3161 timestamp evidence. |
 | `lethe hub download / verify` | Acquire and verify a pinned Hugging Face dataset revision. |
@@ -287,6 +294,7 @@ The product roadmap advances the workflow from detection and evidence toward sup
 - [Large scans and complete JSONL event exports](docs/large-scan-events.md)
 - [Face detection benchmark](docs/face-detection-benchmark.md)
 - [Dataset Passport reference](docs/dataset-passport.md)
+- [External Dataset Acceptance](docs/external-acceptance.md)
 - [Policies and encrypted keys](docs/policies-and-keys.md)
 - [CI integration](docs/ci-integration.md)
 - [Limitations and trust model](docs/limitations.md)
