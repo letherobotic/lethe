@@ -451,3 +451,29 @@ def test_sensitive_text_pattern_is_a_sensitive_finding() -> None:
     )
 
     assert summarize((video,), scanners).overall == "findings_detected"
+
+def test_scan_streams_all_events_beyond_per_video_and_report_bounds(tmp_path: Path) -> None:
+    from lethe.scan.faces import FaceDetection
+
+    class ManyFacesDetector(FakeDetector):
+        def detect_faces(self, _frame: Any) -> tuple[FaceDetection, ...]:
+            return tuple(
+                FaceDetection(float(index % 120), 10.0, 8.0, 8.0, 0.9)
+                for index in range(400)
+            )
+
+    root = make_folder(tmp_path / "large-event-stream")
+    write_video(root / "many-faces.mp4", frames=30)
+    streamed = []
+    report = run_scan(
+        root,
+        face_detector=ManyFacesDetector(0),
+        metadata=False,
+        event_callback=streamed.append,
+    )
+
+    assert len(streamed) == 12_000
+    assert report.events_total_count == 12_000
+    assert len(report.events) == 10_000
+    assert report.events_truncated is True
+    assert report.videos[0].total_face_detections == 12_000
