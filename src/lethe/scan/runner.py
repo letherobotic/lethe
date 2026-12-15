@@ -375,7 +375,15 @@ def run_scan(
         text_name = text_identity[0] if len(text_identity) == 2 else "ocr-text"
         text_version = text_identity[1] if len(text_identity) == 2 else text_result.version
 
-        def record_detection(raw: dict[str, Any]) -> None:
+        def record_detection(
+            raw: dict[str, Any],
+            *,
+            video_path_id: str = video_path_id,
+            face_name: str = face_name,
+            face_version: str = face_version,
+            text_name: str = text_name,
+            text_version: str = text_version,
+        ) -> None:
             nonlocal events_truncated, events_total_count
             frame_width = raw.get("frame_width")
             frame_height = raw.get("frame_height")
