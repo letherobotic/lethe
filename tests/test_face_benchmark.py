@@ -66,3 +66,31 @@ def test_evaluate_requires_completed_face_scanner():
     report["scanners"][0]["status"] = "partial"
     with pytest.raises(ValueError, match="completed"):
         evaluate(report, annotations)
+
+
+def test_matching_maximizes_valid_one_to_one_pairs():
+    from lethe.inventory.digest import path_identifier
+
+    salt = "b" * 32
+    path_id = path_identifier("clip.mp4", salt)
+    report = {
+        "path_salt": salt,
+        "events_truncated": False,
+        "scanners": [{"name": "face-detection", "status": "completed", "version": "test", "parameters": {}}],
+        "events": [
+            {"category": "face", "path_id": path_id, "frame_index": 4,
+             "bounding_box": {"x": 0, "y": 0, "width": 10, "height": 10}},
+            {"category": "face", "path_id": path_id, "frame_index": 4,
+             "bounding_box": {"x": -1, "y": 0, "width": 10, "height": 10}},
+        ],
+    }
+    annotations = {"frames": [
+        {"video": "clip.mp4", "frame_index": 4, "scenario": "frontal", "faces": [
+            {"x": 0, "y": 0, "width": 10, "height": 10},
+            {"x": 2, "y": 0, "width": 10, "height": 10},
+        ]}
+    ]}
+    result = evaluate(report, annotations, 0.5)
+    assert result["overall"]["tp"] == 2
+    assert result["overall"]["fp"] == 0
+    assert result["overall"]["fn"] == 0
