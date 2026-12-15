@@ -317,11 +317,15 @@ def render_html(
     if len(report.events) > 500:
         events_html += (
             f"<p class='note'>Showing the first 500 of {len(report.events)} events. "
-            "The JSON report embeds only its bounded event list; use the JSONL export for the full stream.</p>"
+            "The JSON report embeds only its bounded event list; run the scan with --events-jsonl to export the full stream.</p>"
         )
     if report.events_truncated:
         events_html += (
-            "<p class='note'><b>Embedded event list truncated:</b> the report's event limit was reached.</p>"
+            "<p class='note'><b>Embedded event list truncated:</b> the report's event limit was reached. Run the scan with --events-jsonl for a complete event stream.</p>"
+        )
+    if report.events_total_count is not None:
+        events_html += (
+            f"<p class='note'>Total valid detection events: {report.events_total_count}.</p>"
         )
     if report.events_jsonl_export is not None:
         export = report.events_jsonl_export
