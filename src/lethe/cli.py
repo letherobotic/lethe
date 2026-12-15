@@ -235,12 +235,18 @@ def passport_export(
             exported = export_all(passport)
             for name, document in exported.items():
                 target = output / f"lethe-{name}.jsonld"
-                target.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+                target.write_text(
+                    json.dumps(document, indent=2, ensure_ascii=False) + "\\n",
+                    encoding="utf-8",
+                )
                 typer.echo(f"{name}: {target}")
         else:
             document = exporters[format](passport)
             output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+            output.write_text(
+                json.dumps(document, indent=2, ensure_ascii=False) + "\\n",
+                encoding="utf-8",
+            )
             typer.echo(f"Exported {format}: {output}")
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
         typer.echo(f"Export failed: {exc}", err=True)
