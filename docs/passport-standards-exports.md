@@ -69,9 +69,10 @@ Supported ODRL actions in the current Passport claims model are:
 must be absolute IRIs/URIs. A rule's target defaults to the dataset identifier derived
 from the Passport ID.
 
-DUO identifiers are validated against the supported term set embedded in this Lethe
-release. Use exact DUO identifiers; do not invent terms or infer a DUO category from
-free-text consent language. DUO was developed primarily for human biomedical and
+DUO identifiers are validated against the concrete permission/modifier term set from
+the DUO 2021-02-23 stable release; abstract root classes are intentionally excluded.
+The export records that ontology release using its versioned PURL. Use exact DUO
+identifiers; do not invent terms or infer a DUO category from free-text consent language. DUO was developed primarily for human biomedical and
 genomics data-use conditions. Its terms may not accurately describe general robotics
 or Physical AI data rights. Use DUO only where the data steward has determined that a
 term is semantically appropriate. A DUO tag is a declared classification, not proof
