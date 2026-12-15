@@ -240,7 +240,9 @@ def summarize(
 
     if not videos:
         overall: Overall = "no_media_found"
-    elif with_faces or with_audio or with_meta or with_text:
+    # Audio-stream presence and ordinary visible text are inventory signals, not
+    # sensitive-data findings. Only classified privacy signals affect this status.
+    elif with_faces or with_meta or with_sensitive_text:
         overall = "findings_detected"
     elif not complete:
         overall = "incomplete"
