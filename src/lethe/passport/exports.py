@@ -72,7 +72,7 @@ def export_prov_o(passport: dict[str, Any]) -> dict[str, Any]:
             "@type": "prov:Entity",
             "dcterms:identifier": payload["passport_id"],
             "dcterms:format": (payload.get("dataset") or {}).get("format", "unknown"),
-            "schema:version": payload.get("lethe_version"),
+            "schema:identifier": payload.get("inventory_sha256"),
             "schema:description": "Dataset revision identified by the signed Lethe inventory.",
         }
     ]
