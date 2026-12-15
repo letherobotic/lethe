@@ -60,3 +60,20 @@ The passport created_at value comes from the local system clock and is not trust
 Hugging Face Hub dataset download is supported through the optional `[hub]` extra. Lethe resolves a requested branch or tag to a commit SHA, downloads by that immutable SHA, and verifies the file set, sizes and Git blob IDs; Git LFS files are also checked against their advertised SHA-256. Later verification requires the exact commit SHA and a live metadata lookup. This proves consistency with metadata returned by Hugging Face Hub, not publisher identity or dataset legality.
 
 S3 dataset downloads are supported through the optional `[s3]` extra. Lethe requires non-null S3 `VersionId` values, downloads the latest visible non-delete version of each object under the prefix, and records those versions in a detached manifest. It computes SHA-256 locally and checks S3 full-object SHA-256/SHA-1 checksums when available. `lethe s3 verify` re-reads the exact recorded remote versions and compares remote bytes with the local files. ETags are not treated as content hashes. A prefix listing is not an atomic multi-object snapshot; freeze writes during acquisition or use immutable prefixes. This proves byte equality with the selected object versions, not publisher identity, privacy, consent or licensing.
+
+
+## External acceptance boundary
+
+A valid Dataset Passport is not a universal declaration that a dataset is compliant or
+ready for every buyer. It proves the integrity of the signed payload relative to a
+trusted public key. The buyer must still assess signer trust, collection authority,
+consent, license scope, privacy risk, applicable law and fitness for the intended use.
+
+Buyer-defined acceptance profiles can make technical evidence requirements repeatable
+and machine-readable. A passing profile means only that its configured checks passed.
+It does not turn provider declarations into independently validated facts, and it
+cannot compensate for incomplete scanner coverage or unsupported modalities.
+
+Croissant/MLCommons, W3C PROV-O, ODRL and DUO interoperability mappings are planned.
+The current Lethe Passport must not be advertised as conformant to those specifications
+until exports pass their published validators and the mapping semantics have been reviewed.
