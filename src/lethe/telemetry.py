@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import os
 import platform
-import secrets
 import sys
 import urllib.error
 import urllib.request
@@ -127,7 +126,7 @@ def emit(event: str, command: str | None = None) -> bool:
             },
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=2.5) as response:
+        with urllib.request.urlopen(request, timeout=0.75) as response:
             return 200 <= response.status < 300
     except (OSError, ValueError, KeyError, TypeError, urllib.error.URLError):
         # Telemetry must never interrupt or fail a LETHE operation.
