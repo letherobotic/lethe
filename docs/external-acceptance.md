@@ -34,9 +34,10 @@ the second or third.
 
 ## Buyer-defined acceptance profiles
 
-Lethe supports a machine-readable acceptance profile. The buyer controls which checks
-are mandatory. The profile is not signed by Lethe and should be version-controlled by
-the buyer as part of its procurement policy.
+Lethe supports a machine-readable acceptance profile. The buyer controls which additional checks
+are mandatory. Cryptographic signature and inventory verification are always required
+and cannot be disabled by a profile. The profile is not signed by Lethe and should be
+version-controlled by the buyer as part of its procurement policy.
 
 Example `buyer-profile.json`:
 
