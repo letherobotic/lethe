@@ -205,7 +205,7 @@ class ScanReport(StrictModel):
     tabular_files: tuple[TabularFileResult, ...] = ()
     events: tuple[DetectionEvent, ...] = ()
     events_truncated: bool = False
-    events_total_count: int = Field(default=0, ge=0)
+    events_total_count: int | None = Field(default=None, ge=0)
     events_jsonl_export: EventJsonlExport | None = None
     policy_evaluation: dict[str, Any] | None = None
     summary: ScanSummary
