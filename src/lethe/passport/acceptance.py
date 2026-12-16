@@ -43,7 +43,7 @@ def evaluate_acceptance(
 
     payload = passport.get("payload") if isinstance(passport, dict) else None
     if not isinstance(payload, dict):
-        raise ValueError("Passport payload must be a JSON object")
+        raise TypeError("Passport payload must be a JSON object")
 
     inspection = payload.get("inspection") or {}
     policy = inspection.get("policy_evaluation") or {}
