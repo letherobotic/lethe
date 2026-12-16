@@ -35,7 +35,7 @@ def verify(
         "--profile",
         "-p",
         help="Optional buyer acceptance profile JSON.",
-    ),  # noqa: B008
+    ),
     report_file: Path | None = typer.Option(  # noqa: B008
         None,
         "--report",
