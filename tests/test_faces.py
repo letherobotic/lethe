@@ -57,7 +57,10 @@ def test_yunet_detector_uses_verified_model_and_counts_faces(
             self.input_size = size
 
         def detect(self, _frame: Any):
-            return 1, [[10, 20, 30, 40] + [0] * 10 + [0.91], [1, 2, 3, 4] + [0] * 10 + [0.75]]
+            return 1, [
+                [10, 20, 30, 40] + [0] * 10 + [0.91],
+                [100, 20, 40, 50] + [110, 35, 130, 35, 120, 45, 112, 58, 128, 58] + [0.75],
+            ]
 
     class FakeFaceDetectorYN:
         @staticmethod
