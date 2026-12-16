@@ -57,7 +57,7 @@ def test_standalone_verifier_rejects_modified_dataset(tmp_path: Path) -> None:
     (dataset / "added.txt").write_text("unexpected file", encoding="utf-8")
     result = CliRunner().invoke(
         app,
-        ["verify", str(passport), str(dataset), "--pubkey", str(public_key)],
+        [str(passport), str(dataset), "--pubkey", str(public_key)],
     )
     assert result.exit_code == 1
     report = json.loads(result.stdout)
@@ -106,7 +106,7 @@ def test_standalone_verifier_rejects_untrusted_key(tmp_path: Path) -> None:
     generate_keypair(wrong_private, wrong_public, b"test-passphrase-123")
     result = CliRunner().invoke(
         app,
-        ["verify", str(passport), str(dataset), "--pubkey", str(wrong_public)],
+        [str(passport), str(dataset), "--pubkey", str(wrong_public)],
     )
     assert result.exit_code == 1
     assert json.loads(result.stdout)["verification"]["status"] == "KEY_NOT_TRUSTED"

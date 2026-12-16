@@ -7,7 +7,6 @@ from pydantic import Field
 from lethe.core.strict import StrictModel
 from lethe.scan.models import ScanSummary
 
-
 DuoTermId = Literal[
     "DUO:0000004",
     "DUO:0000006",

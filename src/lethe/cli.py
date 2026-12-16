@@ -211,7 +211,7 @@ def passport_assess(
 @passport_app.command("export")
 def passport_export(
     passport_file: Path,
-    format: Literal["prov-o", "odrl", "duo", "all"] = typer.Option(  # noqa: B008
+    format: Literal["prov-o", "odrl", "duo", "all"] = typer.Option(
         ..., "--format", help="Standards representation to export."
     ),
     output: Path = typer.Option(  # noqa: B008

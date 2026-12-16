@@ -59,8 +59,9 @@ def evaluate_acceptance(
         if check_id == "inspection_report_verified":
             if inspection.get("report_sha256") is None:
                 return "UNKNOWN", "The passport does not bind an inspection report."
-            passed = verification.get("report_verified") is True
-            return ("PASS" if passed else "FAIL", "The exact inspection report was verified." if passed else "The bound inspection report was not verified.")
+            if verification.get("report_verified") is not True:
+                return "UNKNOWN", "The bound inspection report could not be verified."
+            return "PASS", "The exact inspection report was verified."
         if check_id == "inspection_complete":
             if inspection.get("status") == "not_run":
                 return "UNKNOWN", "No inspection status is recorded."
