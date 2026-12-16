@@ -40,7 +40,7 @@ def verify(
         None,
         "--report",
         help="Exact inspection report bound into the Passport.",
-    ),  # noqa: B008
+    ),
     source_manifest: Path | None = typer.Option(  # noqa: B008
         None,
         "--source-manifest",
