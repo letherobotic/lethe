@@ -45,18 +45,18 @@ def verify(
         None,
         "--source-manifest",
         help="Detached source manifest bound into the Passport.",
-    ),  # noqa: B008
+    ),
     remediation_dir: Path | None = typer.Option(  # noqa: B008
         None,
         "--remediation-dir",
         help="Verified remediation output bound into the Passport.",
-    ),  # noqa: B008
+    ),
     output_file: Path | None = typer.Option(  # noqa: B008
         None,
         "--output",
         "-o",
         help="Optional path for the machine-readable verification report.",
-    ),  # noqa: B008
+    ),
 ) -> None:
     """Verify signature, dataset integrity and optional buyer requirements."""
     try:
