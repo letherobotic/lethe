@@ -43,9 +43,9 @@ DUO_LABELS = {
 def _payload(passport: dict[str, Any]) -> dict[str, Any]:
     payload = passport.get("payload")
     if not isinstance(payload, dict):
-        raise ValueError("Passport must contain a payload object")
+        raise TypeError("Passport must contain a payload object")
     if not isinstance(payload.get("passport_id"), str):
-        raise ValueError("Passport payload is missing passport_id")
+        raise TypeError("Passport payload is missing passport_id")
     return payload
 
 
@@ -196,7 +196,7 @@ def export_odrl(passport: dict[str, Any]) -> dict[str, Any]:
     payload = _payload(passport)
     policy = payload.get("usage_policy")
     if not isinstance(policy, dict):
-        raise ValueError("Passport has no structured usage_policy declaration")
+        raise TypeError("Passport has no structured usage_policy declaration")
     if not any(policy.get(key) for key in ("permissions", "prohibitions", "obligations")):
         raise ValueError(
             "ODRL export requires at least one permission, prohibition, or obligation"
