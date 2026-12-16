@@ -181,11 +181,11 @@ def passport_create(
 def passport_assess(
     passport_file: Path,
     dataset: Path,
-    public_key: Path = typer.Option(..., "--pubkey", "-k", help="Trusted Ed25519 public key obtained independently."),
-    profile_file: Path = typer.Option(..., "--profile", "-p", help="Buyer-defined acceptance profile JSON."),
-    report: Path | None = typer.Option(None, "--report", help="Exact Scan Report bound into the passport."),
-    source_manifest: Path | None = typer.Option(None, "--source-manifest", help="Detached source manifest bound into the passport."),
-    remediation_dir: Path | None = typer.Option(None, "--remediation-dir", help="Verified remediation output bound into the passport."),
+    public_key: Path = typer.Option(..., "--pubkey", "-k", help="Trusted Ed25519 public key obtained independently."),  # noqa: B008
+    profile_file: Path = typer.Option(..., "--profile", "-p", help="Buyer-defined acceptance profile JSON."),  # noqa: B008
+    report: Path | None = typer.Option(None, "--report", help="Exact Scan Report bound into the passport."),  # noqa: B008
+    source_manifest: Path | None = typer.Option(None, "--source-manifest", help="Detached source manifest bound into the passport."),  # noqa: B008
+    remediation_dir: Path | None = typer.Option(None, "--remediation-dir", help="Verified remediation output bound into the passport."),  # noqa: B008
 ) -> None:
     """Verify a signed passport and evaluate it against a buyer acceptance profile."""
     try:
@@ -211,10 +211,10 @@ def passport_assess(
 @passport_app.command("export")
 def passport_export(
     passport_file: Path,
-    format: Literal["prov-o", "odrl", "duo", "all"] = typer.Option(
+    format: Literal["prov-o", "odrl", "duo", "all"] = typer.Option(  # noqa: B008
         ..., "--format", help="Standards representation to export."
     ),
-    output: Path = typer.Option(
+    output: Path = typer.Option(  # noqa: B008
         Path("lethe-export.jsonld"), "--output", "-o",
         help="Output file, or output directory when --format all.",
     ),

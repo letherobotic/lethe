@@ -12,7 +12,12 @@ from lethe.dataset import detect_dataset
 from lethe.inventory import build_inventory, inventory_digest
 from lethe.inventory.digest import path_identifier
 from lethe.scan._deps import import_av, import_cv2
-from lethe.scan.faces import FaceDetector, RobustFaceDetector, create_face_detector
+from lethe.scan.faces import (
+    FaceDetector,
+    HaarFaceDetector,
+    RobustFaceDetector,
+    create_face_detector,
+)
 from lethe.scan.metadata import ContainerInfo, inspect_container
 from lethe.scan.models import (
     DetectionBoundingBox,
@@ -286,12 +291,19 @@ def run_scan(
     else:
         try:
             detector = face_detector or create_face_detector(face_model, face_model_path)
+            fallback_note: str | None = None
+            if face_detector is None and face_model == "auto" and isinstance(detector, HaarFaceDetector):
+                fallback_note = (
+                    "YuNet model not installed; used the Haar cascade fallback, which may have "
+                    "a higher false-positive rate. Run 'lethe model download yunet'."
+                )
             if face_detector is None and robust:
                 detector = RobustFaceDetector(detector)
             face_result = ScannerResult(
                 name="face-detection",
                 version=f"{detector.name}@{detector.version}",
                 status="completed",
+                detail=fallback_note,
                 parameters=dict(detector.parameters),
             )
         except MediaDependencyError as exc:

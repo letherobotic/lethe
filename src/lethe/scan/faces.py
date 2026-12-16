@@ -5,7 +5,7 @@ its model is downloaded only by an explicit user command and checksum-verified.
 """
 
 import hashlib
-import shutil
+import math
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,6 +22,10 @@ YUNET_MODEL_URL = (
     "models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
 )
 YUNET_MODEL_NAME = "face_detection_yunet_2023mar.onnx"
+MAX_MODEL_BYTES = 8 * 1024 * 1024
+YUNET_STRONG_SCORE = 0.90
+YUNET_MIN_FACE_PX = 20
+VARIANT_MIN_SCORE = 0.85
 
 
 def default_yunet_model_path() -> Path:
@@ -40,6 +44,8 @@ def download_yunet_model(output_dir: Path | None = None) -> Path:
 
     temporary_path: Path | None = None
     try:
+        digest_state = hashlib.sha256()
+        size = 0
         with (
             urlopen(YUNET_MODEL_URL, timeout=60) as response,
             tempfile.NamedTemporaryFile(
@@ -47,9 +53,15 @@ def download_yunet_model(output_dir: Path | None = None) -> Path:
             ) as temporary,
         ):
             temporary_path = Path(temporary.name)
-            shutil.copyfileobj(response, temporary)
-        digest = hashlib.sha256(temporary_path.read_bytes()).hexdigest()
-        if digest != YUNET_MODEL_SHA256:
+            while chunk := response.read(64 * 1024):
+                size += len(chunk)
+                if size > MAX_MODEL_BYTES:
+                    raise MediaDependencyError(
+                        "Downloaded YuNet model exceeds the size limit; refusing to install it."
+                    )
+                digest_state.update(chunk)
+                temporary.write(chunk)
+        if digest_state.hexdigest() != YUNET_MODEL_SHA256:
             raise MediaDependencyError(
                 "Downloaded YuNet model failed SHA-256 verification; refusing to install it."
             )
@@ -155,6 +167,32 @@ class HaarFaceDetector:
         return len(self.detect_faces(frame))
 
 
+def landmarks_plausible(row: Any) -> bool:
+    """Reject weak YuNet detections whose landmark geometry is not face-like."""
+    if len(row) < 15:
+        return True
+    values = [float(value) for value in row[:15]]
+    if not all(math.isfinite(value) for value in values):
+        return False
+    x, y, width, height = values[:4]
+    if not (width >= YUNET_MIN_FACE_PX and height >= YUNET_MIN_FACE_PX and 0.5 <= width / height <= 1.4):
+        return False
+    rex, rey, lex, ley, nx, ny, rmx, rmy, lmx, lmy = values[4:14]
+    eye_gap = lex - rex
+    if eye_gap <= 0 or lmx - rmx <= 0:
+        return False
+    if not ((rey + ley) / 2 < ny < (rmy + lmy) / 2):
+        return False
+    if abs(rey - ley) > 0.7 * eye_gap:
+        return False
+    margin_x, margin_y = 0.15 * width, 0.15 * height
+    return all(
+        x - margin_x <= px <= x + width + margin_x
+        and y - margin_y <= py <= y + height + margin_y
+        for px, py in ((rex, rey), (lex, ley), (nx, ny), (rmx, rmy), (lmx, lmy))
+    )
+
+
 class YuNetFaceDetector:
     """YuNet ONNX face detector with a pinned, checksum-verified model."""
 
@@ -166,8 +204,12 @@ class YuNetFaceDetector:
         score_threshold: float = 0.7,
         nms_threshold: float = 0.3,
         top_k: int = 5000,
+        strong_score: float = YUNET_STRONG_SCORE,
     ) -> None:
         cv2 = import_cv2()
+        if not 0.0 <= strong_score <= 1.0:
+            raise ValueError("strong_score must be between 0 and 1")
+        self._strong_score = strong_score
         path = model_path or default_yunet_model_path()
         try:
             model_digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -188,6 +230,8 @@ class YuNetFaceDetector:
             "score_threshold": score_threshold,
             "nms_threshold": nms_threshold,
             "top_k": top_k,
+            "strong_score": strong_score,
+            "landmark_check": "below_strong_score",
             "model_sha256": model_digest,
         }
 
@@ -206,6 +250,7 @@ class YuNetFaceDetector:
                 confidence=max(0.0, min(1.0, float(row[-1]))),
             )
             for row in faces
+            if float(row[-1]) >= self._strong_score or landmarks_plausible(row)
         )
 
     def count_faces(self, frame: Any) -> int:
@@ -244,15 +289,19 @@ class RobustFaceDetector:
 
     VARIANTS = ("clahe_gamma", "sharpen", "upscale2x", "rot90", "rot270")
 
-    def __init__(self, base: FaceDetector) -> None:
+    def __init__(self, base: FaceDetector, variant_min_score: float = VARIANT_MIN_SCORE) -> None:
+        if not 0.0 <= variant_min_score <= 1.0:
+            raise ValueError("variant_min_score must be between 0 and 1")
         cv2 = import_cv2()
         self._cv2 = cv2
         self._base = base
+        self._variant_min_score = variant_min_score
         self.name = f"{base.name}+robust"
         self.version = base.version
         self.parameters: dict[str, str | int | float] = {
             **base.parameters,
             "robust_variants": ",".join(self.VARIANTS),
+            "variant_min_score": variant_min_score,
         }
 
     def _variant(self, name: str, frame: Any) -> Any | None:
@@ -314,7 +363,10 @@ class RobustFaceDetector:
             variant = self._variant(name, frame)
             if variant is None:
                 continue
-            detections = self._base_detections(variant)
+            detections = tuple(
+                item for item in self._base_detections(variant)
+                if item.confidence is None or item.confidence >= self._variant_min_score
+            )
             if detections:
                 return tuple(
                     self._restore_coordinates(name, item, frame.shape) for item in detections

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Reduce weak YuNet face false positives with landmark geometry checks; stronger detections remain unfiltered. Retry-variant confidence thresholds and detector parameters are recorded in reports.
+- Report when automatic face detection falls back to Haar because YuNet is not installed.
+- Stream YuNet model downloads with a size cap and incremental SHA-256 verification.
+- Add `benchmarks/eval_faces.py --negatives DIR` to measure false positives on face-free images. Recall and false-positive effects must be validated on labelled data.
+
 ## 0.5.0
 - Optional RFC 3161 timestamp evidence for exact passport bytes, with offline TSA-chain, nonce and message-imprint verification; detached evidence does not change the signed passport schema.
 - Versioned YAML scan policies (`--policy`) with face-count, sensitive OCR text, sensitive metadata, quality-limited and incomplete-scan gates; policy digest and result are included in Scan Reports and signed passport inspection evidence.
