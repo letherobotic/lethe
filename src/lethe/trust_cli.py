@@ -1,5 +1,6 @@
 """CLI for signing and validating offline provider trust registries."""
 
+import getpass
 import json
 from pathlib import Path
 
@@ -28,7 +29,7 @@ def sign(
         password = (
             password_file.read_text(encoding="utf-8").rstrip("\r\n").encode()
             if password_file is not None
-            else None
+            else getpass.getpass("Registry root key passphrase: ").encode()
         )
         envelope = create_registry(
             payload,
