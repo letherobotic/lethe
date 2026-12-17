@@ -36,7 +36,7 @@ def sign(
             root_private_key_password=password,
         )
         output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(json.dumps(envelope, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+        output.write_text(json.dumps(envelope, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, PassportError, TypeError, ValueError) as exc:
         typer.echo(f"Cannot sign trust registry: {exc}", err=True)
         raise typer.Exit(code=2) from exc
