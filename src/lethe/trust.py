@@ -27,9 +27,9 @@ REGISTRY_SCHEMA = "lethe-provider-trust-registry-1"
 
 def _parse_time(value: object, field: str) -> datetime:
     if not isinstance(value, str):
-        raise ValueError(f"{field} must be an ISO-8601 timestamp")
+        raise TypeError(f"{field} must be an ISO-8601 timestamp")
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value)
     except ValueError as exc:
         raise ValueError(f"{field} must be an ISO-8601 timestamp") from exc
     if parsed.tzinfo is None or parsed.utcoffset() is None:
@@ -56,7 +56,7 @@ def _validate_payload(payload: object) -> dict[str, Any]:
     key_ids: set[str] = set()
     for provider in providers:
         if not isinstance(provider, dict):
-            raise ValueError("Each provider must be an object")
+            raise TypeError("Each provider must be an object")
         provider_id = provider.get("provider_id")
         display_name = provider.get("display_name")
         if not isinstance(provider_id, str) or not provider_id.strip():
@@ -71,7 +71,7 @@ def _validate_payload(payload: object) -> dict[str, Any]:
             raise ValueError(f"Provider {provider_id!r} must contain at least one key")
         for key in keys:
             if not isinstance(key, dict):
-                raise ValueError("Each provider key must be an object")
+                raise TypeError("Each provider key must be an object")
             key_id = key.get("key_id")
             pem = key.get("public_key_pem")
             status = key.get("status")
@@ -89,7 +89,7 @@ def _validate_payload(payload: object) -> dict[str, Any]:
             except (ValueError, TypeError) as exc:
                 raise ValueError(f"Invalid public key PEM for {key_id}") from exc
             if not isinstance(public_key, Ed25519PublicKey):
-                raise ValueError(f"Public key {key_id} must be Ed25519")
+                raise TypeError(f"Public key {key_id} must be Ed25519")
             if public_key_id(public_key) != key_id:
                 raise ValueError(f"Public key fingerprint does not match key_id {key_id}")
             if status not in {"active", "revoked"}:
