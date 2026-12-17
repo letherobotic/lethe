@@ -319,6 +319,7 @@ The product roadmap advances the workflow from detection and evidence toward sup
 - [Dataset Passport reference](docs/dataset-passport.md)
 - [External Dataset Acceptance](docs/external-acceptance.md)
 - [Standalone Passport Verifier](docs/passport-verifier.md)
+- [Provider Trust Registry](docs/provider-trust-registry.md)
 - [Passport standards exports (PROV-O, ODRL, DUO)](docs/passport-standards-exports.md)
 - [Policies and encrypted keys](docs/policies-and-keys.md)
 - [CI integration](docs/ci-integration.md)
