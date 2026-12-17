@@ -67,6 +67,7 @@ dev = [
 lethe = "lethe.cli:app"
 lethe-passport-verify = "lethe.passport_verifier:app"
 lethe-trust-registry = "lethe.trust_cli:app"
+lethe-trust-registry = "lethe.trust_cli:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/lethe"]
