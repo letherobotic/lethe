@@ -190,7 +190,7 @@ def test_provider_id_is_signed_and_verifiable_end_to_end(tmp_path: Path) -> None
     registry_file.write_text(json.dumps(registry), encoding="utf-8")
     runner = CliRunner()
     verified = runner.invoke(passport_verifier_app, [
-        "verify", str(passport_file), str(dataset),
+        str(passport_file), str(dataset),
         "--pubkey", str(provider_public),
         "--trust-registry", str(registry_file),
         "--registry-root", str(root_public),
@@ -206,7 +206,7 @@ def test_provider_id_is_signed_and_verifiable_end_to_end(tmp_path: Path) -> None
     revoked_file = tmp_path / "revoked-registry.json"
     revoked_file.write_text(json.dumps(revoked_registry), encoding="utf-8")
     rejected = runner.invoke(passport_verifier_app, [
-        "verify", str(passport_file), str(dataset),
+        str(passport_file), str(dataset),
         "--pubkey", str(provider_public),
         "--trust-registry", str(revoked_file),
         "--registry-root", str(root_public),
