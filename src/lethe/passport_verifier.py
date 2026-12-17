@@ -144,8 +144,10 @@ def verify(
                 "The public key must be obtained through an independent trusted channel. "
                 "A valid signature authenticates the signed payload relative to that key; "
                 "it does not prove the signer's real-world identity, consent, legal rights, "
-                "privacy, or regulatory compliance. Acceptance is evaluated only against "
-                "the supplied buyer profile."
+                "privacy, or regulatory compliance. When a trust registry is supplied, its "
+                "root public key must be pinned independently; provider identity is only as "
+                "reliable as the registry authority's enrolment and revocation process. "
+                "Acceptance is evaluated only against the supplied buyer profile."
             ),
         }
         serialized = json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False)
