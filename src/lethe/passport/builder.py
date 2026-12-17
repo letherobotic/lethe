@@ -79,6 +79,7 @@ def create_passport(
         for item in inventory
     )
 
+    provider_id = None
     provenance = ProvenanceDeclarations()
     consent = ConsentDeclarations()
     usage_policy = None
@@ -88,6 +89,9 @@ def create_passport(
             claims = json.loads(claims_path.read_text(encoding="utf-8"))
             if not isinstance(claims, dict):
                 raise TypeError("claims root must be an object")
+            provider_id = claims.get("provider_id")
+            if provider_id is not None and (not isinstance(provider_id, str) or not provider_id.strip()):
+                raise TypeError("provider_id must be a non-empty string")
             provenance = ProvenanceDeclarations.model_validate(claims.get("provenance", {}))
             consent = ConsentDeclarations.model_validate(claims.get("consent", {}))
             if "usage_policy" in claims:
@@ -118,6 +122,7 @@ def create_passport(
 
     payload = PassportPayload(
         passport_id=str(uuid.uuid4()),
+        provider_id=provider_id,
         created_at=datetime.now(UTC).isoformat().replace("+00:00", "Z"),
         lethe_version=__version__,
         dataset=DatasetRecord(

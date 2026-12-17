@@ -119,6 +119,7 @@ class UsagePolicyDeclarations(StrictModel):
 class PassportPayload(StrictModel):
     schema_version: Literal["0.3.0", "0.4.0", "1.0.0"] = "1.0.0"
     passport_id: str
+    provider_id: str | None = None
     created_at: str
     lethe_version: str
     dataset: DatasetRecord
