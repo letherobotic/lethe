@@ -1,9 +1,11 @@
+import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
 
 from lethe.crypto.signing import generate_keypair, load_public_key, public_key_id
+from lethe.passport import create_passport, verify_passport
 from lethe.trust import (
     REGISTRY_SCHEMA,
     create_registry,
@@ -135,3 +137,48 @@ def test_registry_rejects_duplicate_provider_ids(tmp_path: Path) -> None:
         assert "Duplicate provider_id" in str(exc)
     else:
         raise AssertionError("Duplicate provider IDs must be rejected")
+
+
+def test_provider_id_is_signed_and_verifiable_end_to_end(tmp_path: Path) -> None:
+    dataset = tmp_path / "dataset"
+    (dataset / "meta" / "episodes" / "chunk-000").mkdir(parents=True)
+    (dataset / "data" / "chunk-000").mkdir(parents=True)
+    (dataset / "meta" / "info.json").write_text(json.dumps({
+        "codebase_version": "v3.0",
+        "fps": 30,
+        "features": {"observation.state": {"dtype": "float32", "shape": [6]}},
+    }), encoding="utf-8")
+    (dataset / "meta" / "episodes" / "chunk-000" / "file-000.parquet").write_bytes(b"episodes")
+    (dataset / "data" / "chunk-000" / "file-000.parquet").write_bytes(b"frames")
+
+    provider_private, provider_public = _keypair(tmp_path, "provider")
+    root_private, root_public = _keypair(tmp_path, "root")
+    claims = tmp_path / "claims.json"
+    claims.write_text(json.dumps({
+        "provider_id": "urn:lethe:provider:example",
+        "provenance": {"provider": "Example Robotics Data"},
+    }), encoding="utf-8")
+
+    passport = create_passport(
+        dataset,
+        provider_private,
+        claims_path=claims,
+        private_key_password=b"test-trust-passphrase",
+    )
+    passport_file = tmp_path / "passport.json"
+    passport_file.write_text(passport.model_dump_json(), encoding="utf-8")
+
+    registry = create_registry(
+        _payload(provider_public),
+        root_private,
+        root_private_key_password=b"test-trust-passphrase",
+    )
+    verification = verify_passport(passport_file, dataset, provider_public)
+    assert verification["status"] == "INTACT"
+    identity = verify_passport_identity(
+        json.loads(passport_file.read_text(encoding="utf-8")),
+        registry,
+        root_public,
+    )
+    assert identity["status"] == "TRUSTED"
+    assert identity["provider_id"] == "urn:lethe:provider:example"
