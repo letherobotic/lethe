@@ -18,9 +18,9 @@ app = typer.Typer(
 @app.command("sign")
 def sign(
     payload_file: Path,
-    root_private_key: Path = typer.Option(..., "--root-private-key", "-k"),
-    output: Path = typer.Option(Path("lethe-trust-registry.json"), "--output", "-o"),
-    password_file: Path | None = typer.Option(None, "--password-file"),
+    root_private_key: Path = typer.Option(..., "--root-private-key", "-k"),  # noqa: B008
+    output: Path = typer.Option(Path("lethe-trust-registry.json"), "--output", "-o"),  # noqa: B008
+    password_file: Path | None = typer.Option(None, "--password-file"),  # noqa: B008
 ) -> None:
     """Sign a registry payload with the registry authority's offline root key."""
     try:
@@ -46,7 +46,7 @@ def sign(
 @app.command("verify")
 def verify(
     registry_file: Path,
-    root_public_key: Path = typer.Option(..., "--root-public-key", "-k"),
+    root_public_key: Path = typer.Option(..., "--root-public-key", "-k"),  # noqa: B008
 ) -> None:
     """Verify registry signature and validity using a pinned root public key."""
     try:
