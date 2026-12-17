@@ -123,7 +123,7 @@ def test_provider_identity_requires_a_stable_provider_id(tmp_path: Path) -> None
     assert verify_passport_identity(passport, registry, root_public)["status"] == "PROVIDER_ID_MISSING"
 
 
-def test_registry_rejects_duplicate_key_fingerprints(tmp_path: Path) -> None:
+def test_registry_rejects_duplicate_provider_ids(tmp_path: Path) -> None:
     root_private, _ = _keypair(tmp_path, "root")
     _, provider_public = _keypair(tmp_path, "provider")
     payload = _payload(provider_public)
