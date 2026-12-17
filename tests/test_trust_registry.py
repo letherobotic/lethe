@@ -3,15 +3,18 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
+from typer.testing import CliRunner
 
 from lethe.crypto.signing import generate_keypair, load_public_key, public_key_id
 from lethe.passport import create_passport, verify_passport
+from lethe.passport_verifier import app as passport_verifier_app
 from lethe.trust import (
     REGISTRY_SCHEMA,
     create_registry,
     verify_passport_identity,
     verify_registry,
 )
+from lethe.trust_cli import app as trust_cli_app
 
 
 def _keypair(root: Path, name: str) -> tuple[Path, Path]:
@@ -182,3 +185,56 @@ def test_provider_id_is_signed_and_verifiable_end_to_end(tmp_path: Path) -> None
     )
     assert identity["status"] == "TRUSTED"
     assert identity["provider_id"] == "urn:lethe:provider:example"
+
+    registry_file = tmp_path / "registry.json"
+    registry_file.write_text(json.dumps(registry), encoding="utf-8")
+    runner = CliRunner()
+    verified = runner.invoke(passport_verifier_app, [
+        "verify", str(passport_file), str(dataset),
+        "--pubkey", str(provider_public),
+        "--trust-registry", str(registry_file),
+        "--registry-root", str(root_public),
+    ])
+    assert verified.exit_code == 0, verified.output
+    assert json.loads(verified.output)["trust"]["status"] == "TRUSTED"
+
+    revoked_registry = create_registry(
+        _payload(provider_public, key_status="revoked"),
+        root_private,
+        root_private_key_password=b"test-trust-passphrase",
+    )
+    revoked_file = tmp_path / "revoked-registry.json"
+    revoked_file.write_text(json.dumps(revoked_registry), encoding="utf-8")
+    rejected = runner.invoke(passport_verifier_app, [
+        "verify", str(passport_file), str(dataset),
+        "--pubkey", str(provider_public),
+        "--trust-registry", str(revoked_file),
+        "--registry-root", str(root_public),
+    ])
+    assert rejected.exit_code == 1
+    assert json.loads(rejected.output)["trust"]["status"] == "SIGNING_KEY_REVOKED"
+
+
+def test_trust_registry_cli_sign_and_verify(tmp_path: Path) -> None:
+    root_private, root_public = _keypair(tmp_path, "root")
+    _, provider_public = _keypair(tmp_path, "provider")
+    payload_file = tmp_path / "registry-payload.json"
+    payload_file.write_text(json.dumps(_payload(provider_public)), encoding="utf-8")
+    password_file = tmp_path / "root-password.txt"
+    password_file.write_text("test-trust-passphrase", encoding="utf-8")
+    registry_file = tmp_path / "registry.json"
+    runner = CliRunner()
+
+    signed = runner.invoke(trust_cli_app, [
+        "sign", str(payload_file),
+        "--root-private-key", str(root_private),
+        "--password-file", str(password_file),
+        "--output", str(registry_file),
+    ])
+    assert signed.exit_code == 0, signed.output
+    checked = runner.invoke(trust_cli_app, [
+        "verify", str(registry_file),
+        "--root-public-key", str(root_public),
+    ])
+    assert checked.exit_code == 0, checked.output
+    assert json.loads(checked.output)["status"] == "REGISTRY_VALID"
