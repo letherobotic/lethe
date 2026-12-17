@@ -121,7 +121,7 @@ The existing public-key verification remains required. Add the registry
 checks:
 
 ```bash
-lethe-passport-verify verify ./dataset-passport.json ./dataset \
+lethe-passport-verify ./dataset-passport.json ./dataset \
   --pubkey ./provider-public.pem \
   --trust-registry ./provider-trust-registry.json \
   --registry-root ./trusted-registry-root.pem
