@@ -26,7 +26,7 @@ def sign(
     try:
         payload = json.loads(payload_file.read_text(encoding="utf-8"))
         password = (
-            password_file.read_text(encoding="utf-8").rstrip("\\r\\n").encode()
+            password_file.read_text(encoding="utf-8").rstrip("\r\n").encode()
             if password_file is not None
             else None
         )
