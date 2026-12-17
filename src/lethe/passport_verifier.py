@@ -12,6 +12,7 @@ import typer
 
 from lethe.passport.acceptance import evaluate_acceptance
 from lethe.passport.verifier import verify_passport_data
+from lethe.trust import verify_passport_identity
 
 app = typer.Typer(
     name="lethe-passport-verify",
@@ -51,6 +52,16 @@ def verify(
         "--remediation-dir",
         help="Verified remediation output bound into the Passport.",
     ),
+    trust_registry_file: Path | None = typer.Option(  # noqa: B008
+        None,
+        "--trust-registry",
+        help="Root-signed provider trust registry distributed independently of the Passport.",
+    ),
+    registry_root_key: Path | None = typer.Option(  # noqa: B008
+        None,
+        "--registry-root",
+        help="Pinned Ed25519 public key for the trust-registry authority.",
+    ),
     output_file: Path | None = typer.Option(  # noqa: B008
         None,
         "--output",
@@ -74,6 +85,24 @@ def verify(
                 source_manifest_path=source_manifest,
                 remediation_output_dir=remediation_dir,
             )
+
+        trust = None
+        if (trust_registry_file is None) != (registry_root_key is None):
+            raise ValueError("--trust-registry and --registry-root must be supplied together.")
+        if trust_registry_file is not None and registry_root_key is not None:
+            try:
+                registry = json.loads(trust_registry_file.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                trust = {"status": "REGISTRY_INVALID", "message": str(exc)}
+            else:
+                trust = verify_passport_identity(
+                    passport_data,
+                    registry,
+                    registry_root_key,
+                ) if verification.get("status") == "INTACT" else {
+                    "status": "IDENTITY_NOT_CHECKED",
+                    "message": "Passport signature and inventory must verify before identity is evaluated.",
+                }
 
         acceptance = None
         if profile_file is not None:
@@ -101,12 +130,15 @@ def verify(
             decision = acceptance["decision"]
         else:
             decision = "VERIFIED" if verification.get("status") == "INTACT" else "REJECTED"
+        if trust is not None and trust.get("status") != "TRUSTED":
+            decision = "REJECTED"
 
         result = {
             "report_schema": "lethe-verification-report-1",
             "verifier": "lethe-passport-verify",
             "decision": decision,
             "verification": verification,
+            "trust": trust,
             "acceptance": acceptance,
             "trust_boundary": (
                 "The public key must be obtained through an independent trusted channel. "
