@@ -75,3 +75,14 @@ Metrics are reported overall and separately for each scenario. A metric is null 
 - Do not tune thresholds on the final held-out evaluation set. Use a separate development set for tuning, then evaluate once on held-out frames.
 - A benchmark score is not a guarantee of privacy. Missed faces can remain unblurred, and detection accuracy does not establish de-identification quality.
 - This evaluator measures frame-local face boxes only. It does not perform identity recognition, cross-video matching or person tracking.
+
+
+## Visual review (recommended)
+
+After evaluation, render every annotated frame with human ground-truth boxes in green and detector predictions in red. This makes missed faces and false positives inspectable before changing detector behaviour. The review tool reads source videos locally and writes review images plus a JSON index; do not commit identifiable source frames unless redistribution is permitted.
+
+```powershell
+python benchmarks/review_faces.py .\out\benchmark-report.json .\benchmarks\face-annotations.json .\datasets\benchmark-video .\out\face-review
+```
+
+Open the images in `face-review` and inspect dense scenes, overexposed frames, distant faces, profiles and all no-face examples. The generated `review-index.json` records each rendered frame and includes the evaluator metrics. Green boxes are human annotations; red boxes are detector predictions. A red box overlapping a green box is not automatically a correct match—the IoU evaluator determines TP/FP/FN.
