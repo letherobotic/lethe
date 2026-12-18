@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -89,3 +90,53 @@ def test_remediation_refuses_existing_output_directory(tmp_path: Path) -> None:
     output.mkdir()
     with pytest.raises(RemediationError, match="must not already exist"):
         create_remediation(dataset, _report(source), output)
+
+
+
+def test_remediation_accepts_verified_jsonl_when_embedded_events_are_truncated(tmp_path: Path) -> None:
+    dataset = tmp_path / "dataset"
+    dataset.mkdir()
+    source = dataset / "clip.mp4"
+    _write_video(source)
+    report = _report(source, truncated=True)
+    line = report.events[0].model_dump_json() + "\n"
+    sidecar = tmp_path / "scan-events.jsonl"
+    sidecar.write_text(line, encoding="utf-8")
+    report = report.model_copy(update={
+        "events_jsonl_export": {
+            "file_name": sidecar.name,
+            "event_count": 1,
+            "sha256": hashlib.sha256(line.encode("utf-8")).hexdigest(),
+        },
+        "events_total_count": 1,
+    })
+
+    output = tmp_path / "remediated"
+    manifest = create_remediation(dataset, report, output, events_jsonl=sidecar)
+
+    assert manifest["event_source"] == "verified_jsonl"
+    assert manifest["event_stream_sha256"] == hashlib.sha256(line.encode("utf-8")).hexdigest()
+    assert len(manifest["artifacts"]) == 1
+    assert (output / manifest["artifacts"][0]["artifact"]).is_file()
+
+
+def test_remediation_rejects_jsonl_digest_mismatch(tmp_path: Path) -> None:
+    dataset = tmp_path / "dataset"
+    dataset.mkdir()
+    source = dataset / "clip.mp4"
+    _write_video(source)
+    report = _report(source, truncated=True)
+    line = report.events[0].model_dump_json() + "\n"
+    sidecar = tmp_path / "scan-events.jsonl"
+    sidecar.write_text(line, encoding="utf-8")
+    report = report.model_copy(update={
+        "events_jsonl_export": {
+            "file_name": sidecar.name,
+            "event_count": 1,
+            "sha256": "0" * 64,
+        },
+        "events_total_count": 1,
+    })
+
+    with pytest.raises(RemediationError, match="digest"):
+        create_remediation(dataset, report, tmp_path / "out", events_jsonl=sidecar)
