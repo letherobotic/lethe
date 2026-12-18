@@ -65,6 +65,13 @@ def _metrics(tp: int, fp: int, fn: int) -> dict[str, int | float | None]:
 
 def evaluate(report: dict[str, Any], annotations: dict[str, Any], iou_threshold: float = 0.5) -> dict[str, Any]:
     """Return aggregate and per-scenario object-detection metrics."""
+    if not isinstance(report, dict):
+        raise TypeError("Scan Report must be a JSON object")
+    if not isinstance(annotations, dict):
+        raise TypeError("Annotation file must be a JSON object")
+    schema_version = annotations.get("schema_version")
+    if schema_version is not None and schema_version != "1.0":
+        raise ValueError("Unsupported annotation schema_version; expected 1.0")
     threshold = _number(iou_threshold, "IoU threshold")
     if threshold <= 0 or threshold > 1:
         raise ValueError("IoU threshold must be greater than 0 and at most 1")
@@ -73,9 +80,15 @@ def evaluate(report: dict[str, Any], annotations: dict[str, Any], iou_threshold:
     salt = report.get("path_salt")
     if not isinstance(salt, str) or len(salt) != 32:
         raise ValueError("Scan Report is missing a valid path_salt")
-    scanner = next((s for s in report.get("scanners", []) if s.get("name") == "face-detection"), None)
+    scanners = report.get("scanners")
+    if not isinstance(scanners, list) or any(not isinstance(item, dict) for item in scanners):
+        raise ValueError("Scan Report scanners must be an array of objects")
+    scanner = next((s for s in scanners if s.get("name") == "face-detection"), None)
     if not scanner or scanner.get("status") != "completed":
         raise ValueError("Face-detection scanner must have completed successfully")
+    raw_events = report.get("events")
+    if not isinstance(raw_events, list) or any(not isinstance(item, dict) for item in raw_events):
+        raise ValueError("Scan Report events must be an array of objects")
 
     raw_frames = annotations.get("frames")
     if not isinstance(raw_frames, list) or not raw_frames:
@@ -109,12 +122,19 @@ def evaluate(report: dict[str, Any], annotations: dict[str, Any], iou_threshold:
         truth[key] = (scenario, [_box(box, f"frames[{index}].faces[{j}]") for j, box in enumerate(boxes_raw)])
 
     predictions: dict[tuple[str, int], list[tuple[float, float, float, float]]] = defaultdict(list)
-    for event in report.get("events", []):
+    for event_index, event in enumerate(raw_events):
         if event.get("category") != "face":
             continue
-        key = (event.get("path_id"), event.get("frame_index"))
+        path_id = event.get("path_id")
+        frame_index = event.get("frame_index")
+        if not isinstance(path_id, str) or not path_id:
+            raise ValueError(f"events[{event_index}].path_id must be a non-empty string")
+        if isinstance(frame_index, bool) or not isinstance(frame_index, int) or frame_index < 0:
+            raise ValueError(f"events[{event_index}].frame_index must be a non-negative integer")
+        box = _box(event.get("bounding_box"), f"events[{event_index}].bounding_box")
+        key = (path_id, frame_index)
         if key in truth:
-            predictions[key].append(_box(event.get("bounding_box"), "event.bounding_box"))
+            predictions[key].append(box)
 
     counts: dict[str, list[int]] = {scenario: [0, 0, 0] for scenario in SCENARIOS}
     for key, (scenario, expected) in truth.items():
