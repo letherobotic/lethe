@@ -21,7 +21,7 @@ Get-FileHash .\out\scan-events.jsonl -Algorithm SHA256
 
 The JSONL export does not make the scan itself exhaustive. Sampling, decoder completeness, scanner status, quality limitations and dataset stability remain separate evidence. A complete event export means all valid events emitted by the enabled scanners during that run were written; it does not prove that the detectors found every sensitive item.
 
-If the embedded report event list is truncated, remediation that consumes only the embedded report remains blocked. The JSONL sidecar is currently an evidence/export format, not a replacement input for remediation.
+If the embedded report event list is truncated, remediation must use the exact JSONL sidecar declared by that report. The sidecar is accepted only after its filename, event count, SHA-256 digest and event records have been validated.
 
 
 ## Remediation with the complete event stream
