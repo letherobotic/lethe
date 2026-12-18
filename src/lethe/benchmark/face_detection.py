@@ -85,9 +85,9 @@ def evaluate(report: dict[str, Any], annotations: dict[str, Any], iou_threshold:
         if not isinstance(frame, dict):
             raise TypeError(f"frames[{index}] must be an object")
         video = frame.get("video")
-        if not isinstance(video, str) or not video or "\\x00" in video:
+        if not isinstance(video, str) or not video or "\x00" in video:
             raise ValueError(f"frames[{index}].video must be a safe dataset-relative path")
-        video = video.replace("\\\\", "/")
+        video = video.replace("\\", "/")
         if video.startswith("/") or ":" in video or ".." in Path(video).parts or video in {".", ""}:
             raise ValueError(f"frames[{index}].video must be a safe dataset-relative path")
         frame_index = frame.get("frame_index")
