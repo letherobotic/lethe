@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import sqlite3
 import tempfile
-import os
 from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -179,11 +179,11 @@ def create_remediation(
         frame_groups = iter_stream_groups()
         event_source = "verified_jsonl"
 
-    cv2 = import_cv2()
-    destination.mkdir(parents=True, exist_ok=False)
     artifacts: list[dict[str, Any]] = []
     source_hashes: dict[str, str] = {}
     try:
+        cv2 = import_cv2()
+        destination.mkdir(parents=True, exist_ok=False)
         for relative, frame_events in frame_groups:
             source = (root / relative).resolve(strict=True)
             if root not in source.parents or source.is_symlink():
