@@ -16,6 +16,7 @@ from lethe.scan.models import (
     DetectionBoundingBox,
     DetectionEvent,
     ReportDataset,
+    EventJsonlExport,
     SamplingPolicy,
     ScannerResult,
     ScanReport,
@@ -103,11 +104,11 @@ def test_remediation_accepts_verified_jsonl_when_embedded_events_are_truncated(t
     sidecar = tmp_path / "scan-events.jsonl"
     sidecar.write_text(line, encoding="utf-8")
     report = report.model_copy(update={
-        "events_jsonl_export": {
-            "file_name": sidecar.name,
-            "event_count": 1,
-            "sha256": hashlib.sha256(line.encode("utf-8")).hexdigest(),
-        },
+        "events_jsonl_export": EventJsonlExport(
+            file_name=sidecar.name,
+            event_count=1,
+            sha256=hashlib.sha256(line.encode("utf-8")).hexdigest(),
+        ),
         "events_total_count": 1,
     })
 
@@ -130,11 +131,11 @@ def test_remediation_rejects_jsonl_digest_mismatch(tmp_path: Path) -> None:
     sidecar = tmp_path / "scan-events.jsonl"
     sidecar.write_text(line, encoding="utf-8")
     report = report.model_copy(update={
-        "events_jsonl_export": {
-            "file_name": sidecar.name,
-            "event_count": 1,
-            "sha256": "0" * 64,
-        },
+        "events_jsonl_export": EventJsonlExport(
+            file_name=sidecar.name,
+            event_count=1,
+            sha256="0" * 64,
+        ),
         "events_total_count": 1,
     })
 
