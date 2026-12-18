@@ -181,9 +181,11 @@ def create_remediation(
 
     artifacts: list[dict[str, Any]] = []
     source_hashes: dict[str, str] = {}
+    destination_created = False
     try:
         cv2 = import_cv2()
         destination.mkdir(parents=True, exist_ok=False)
+        destination_created = True
         for relative, frame_events in frame_groups:
             source = (root / relative).resolve(strict=True)
             if root not in source.parents or source.is_symlink():
@@ -264,7 +266,8 @@ def create_remediation(
         manifest["manifest_sha256"] = manifest_digest
         return manifest
     except Exception:
-        shutil.rmtree(destination, ignore_errors=True)
+        if destination_created:
+            shutil.rmtree(destination, ignore_errors=True)
         raise
     finally:
         if event_db is not None:
