@@ -34,7 +34,6 @@ def _video_path(root: Path, relative: str) -> Path:
 
 
 def _prediction_index(report: dict[str, Any]) -> dict[tuple[str, int], list[dict[str, Any]]]:
-    salt = report["path_salt"]
     indexed: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
     for event in report["events"]:
         if event.get("category") == "face":
