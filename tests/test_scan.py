@@ -12,6 +12,7 @@ import numpy as np
 from lethe.demo import create_demo_dataset
 from lethe.inventory.digest import path_identifier
 from lethe.scan import SamplingPolicy, render_markdown, run_scan
+from lethe.scan.faces import FaceDetection, RobustFaceDetector
 from lethe.scan.metadata import is_sensitive_key
 from lethe.scan.models import ScanReport
 
@@ -215,15 +216,38 @@ def test_demo_dataset_finds_real_face_and_location_tag(tmp_path: Path) -> None:
     assert "+00.0000" not in report.model_dump_json()
 
 
-def test_demo_dark_face_is_missed_without_robust_mode(tmp_path: Path) -> None:
-    pytest.importorskip("skimage")
-    dataset = create_demo_dataset(tmp_path / "demo")
-    report = run_scan(dataset, robust=False)
-    dark = next(
-        v for v in report.videos if v.path_id == path_identifier("clip_dark_face.mp4", report.path_salt)
+def test_robust_detector_recovers_face_from_enhanced_frame(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class BrightnessDetector:
+        name = "brightness-test"
+        version = "1"
+        parameters: ClassVar[dict[str, str | int | float]] = {}
+
+        def detect_faces(self, frame: Any) -> tuple[FaceDetection, ...]:
+            if float(frame.mean()) >= 50.0:
+                return (FaceDetection(10.0, 10.0, 30.0, 30.0, 0.95),)
+            return ()
+
+        def count_faces(self, frame: Any) -> int:
+            return len(self.detect_faces(frame))
+
+    monkeypatch.setattr(
+        RobustFaceDetector,
+        "_variant",
+        lambda self, name, frame: (
+            np.full_like(frame, 100) if name == "clahe_gamma" else None
+        ),
     )
-    assert dark.face_outcome == "no_detection_in_sample"
-    assert dark.quality_limited  # the report says this negative is not reliable
+    frame = np.full((64, 64, 3), 20, dtype=np.uint8)
+    base = BrightnessDetector()
+    assert base.detect_faces(frame) == ()
+
+    robust = RobustFaceDetector(base)
+    detections = robust.detect_faces(frame)
+
+    assert len(detections) == 1
+    assert detections[0].confidence == pytest.approx(0.95)
 
 
 @pytest.mark.parametrize(
