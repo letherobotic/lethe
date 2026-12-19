@@ -102,7 +102,7 @@ def test_remediation_accepts_verified_jsonl_when_embedded_events_are_truncated(t
     report = _report(source, truncated=True)
     line = report.events[0].model_dump_json() + "\n"
     sidecar = tmp_path / "scan-events.jsonl"
-    sidecar.write_text(line, encoding="utf-8")
+    sidecar.write_bytes(line.encode("utf-8"))
     report = report.model_copy(update={
         "events_jsonl_export": EventJsonlExport(
             file_name=sidecar.name,
