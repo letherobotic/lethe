@@ -670,9 +670,9 @@ def remediate(
     dataset: Path,
     report_file: Path = typer.Option(..., "--report", "-r", help="Scan Report JSON containing spatial events."),  # noqa: B008
     output: Path = typer.Option(Path("./lethe-remediated-frames"), "--output", "-o", help="New output directory outside the dataset."),  # noqa: B008
-    events_jsonl: Path | None = typer.Option(
+    events_jsonl: Path | None = typer.Option(  # noqa: B008
         None, "--events-jsonl", help="Verified complete JSONL sidecar emitted by the same scan."
-    ),  # noqa: B008
+    ),
 ) -> None:
     """Create blurred frame derivatives from embedded or verified streamed detection events."""
     try:
