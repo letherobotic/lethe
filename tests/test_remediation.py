@@ -15,8 +15,8 @@ from lethe.remediation import RemediationError, create_remediation
 from lethe.scan.models import (
     DetectionBoundingBox,
     DetectionEvent,
-    ReportDataset,
     EventJsonlExport,
+    ReportDataset,
     SamplingPolicy,
     ScannerResult,
     ScanReport,
