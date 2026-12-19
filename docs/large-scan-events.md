@@ -21,4 +21,23 @@ Get-FileHash .\out\scan-events.jsonl -Algorithm SHA256
 
 The JSONL export does not make the scan itself exhaustive. Sampling, decoder completeness, scanner status, quality limitations and dataset stability remain separate evidence. A complete event export means all valid events emitted by the enabled scanners during that run were written; it does not prove that the detectors found every sensitive item.
 
-If the embedded report event list is truncated, remediation that consumes only the embedded report remains blocked. The JSONL sidecar is currently an evidence/export format, not a replacement input for remediation.
+If the embedded report event list is truncated, remediation must use the exact JSONL sidecar declared by that report. The sidecar is accepted only after its filename, event count, SHA-256 digest and event records have been validated.
+
+
+## Remediation with the complete event stream
+
+When the embedded report reaches its 10,000-event limit, the complete JSONL sidecar can now be
+used as the remediation input. The sidecar must be the exact file emitted by the same scan; Lethe
+checks its declared filename, event count, SHA-256 digest, event schema and dataset file identifiers
+before applying transformations. Events are staged in a temporary SQLite index so the full JSONL
+stream does not need to remain in memory.
+
+~~~powershell
+lethe scan .\\datasets\\my-dataset --all-frames --events-jsonl .\\out\\scan-events.jsonl --output .\\out\\scan-report.json
+
+lethe remediate .\\datasets\\my-dataset --report .\\out\\scan-report.json --events-jsonl .\\out\\scan-events.jsonl --output .\\out\\remediated
+~~~
+
+This still creates blurred PNG derivatives for event-bearing frames, not a rewritten or fully
+anonymized video. Audio is not transformed, and undetected content remains unmodified. Run
+the verify-remediation command after remediation and review the output before using it for training.
